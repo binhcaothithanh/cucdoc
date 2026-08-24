@@ -55,6 +55,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $route['default_controller'] = 'api/auth';
 $route['api/auth/register'] = 'api/auth/register';
 $route['api/auth/login'] = 'api/auth/login'; // t
+$route['api/auth/me'] = 'api/auth/me'; // t
+
+$route['api/profile/get'] = 'api/profile/get'; // t
+$route['api/profile/update'] = 'api/profile/update'; // t
+$route['api/profile/services'] = 'api/profile/services'; // t
+$route['api/profile/service/create'] = 'api/profile/create_service'; // t
+$route['api/profile/service/update'] = 'api/profile/update_service'; // t
+$route['api/profile/service/disable'] = 'api/profile/delete_service'; // t
 
 // $route['api/service/(:any)'] = 'api/service/';
 // $route['api/service/get'] = 'api/service/get/$1';

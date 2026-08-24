@@ -1,36 +1,32 @@
 <?php
+
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 
 function generate_jwt_token($user)
 {
-    $key = 'your_secret_key'; // Bạn nên đưa vào .env hoặc config
+    // var_dump($user); // Debug: In ra thông tin user để kiểm tra
+    // die;
+    $key = 'your_secret_key';
+    
     $payload = [
-        'iss' => 'http://localhost', // issuer
-        'iat' => time(),             // issued at
-        'exp' => time() + (3600 * 24 * 7), // expires in 7 days
-        'id' => $user->id,
-        'email' => $user->email
+        'iss' => 'http://localhost',
+        'iat' => time(),
+        'exp' => time() + (3600 * 24 * 7),
+        'id' => $user['id'],
+        'phone' => $user['phone']
     ];
     return JWT::encode($payload, $key, 'HS256');
 }
 
-function decode_jwt_token($token) {
+function decode_jwt_token($token)
+{
     if (!$token) {
         throw new Exception("JWT token is missing.");
     }
-    // var_dump($token);
-    // die();
-    // try{
-      $secret_key = 'your_secret_key';
-      return JWT::decode($token, new Key($secret_key, 'HS256'));
-  //   }
-  //   catch (Exception $e) {
-  // echo (' exception token ' . $token  );
+    $secret_key = 'your_secret_key';
+    return JWT::decode($token, new Key($secret_key, 'HS256'));
 }
-
-
-
 
 function verify_jwt_token($token)
 {
@@ -47,4 +43,27 @@ function get_bearer_token($headers)
         }
     }
     return null;
+}
+
+/**
+ * Hàm dùng chung cho mọi Controller để lấy thông tin user từ Token gửi lên trong Header
+ */
+function validate_request_token()
+{
+    $CI = &get_instance();
+    $headers = $CI->input->request_headers();
+    $token = get_bearer_token($headers);
+
+    if (!$token) {
+        echo json_encode(array('status' => false, 'message' => 'Không tìm thấy Token xác thực (Unauthorized).'));
+        exit;
+    }
+
+    try {
+        $decoded = verify_jwt_token($token);
+        return (array)$decoded;
+    } catch (Exception $e) {
+        echo json_encode(array('status' => false, 'message' => 'Token không hợp lệ hoặc đã hết hạn: ' . $e->getMessage()));
+        exit;
+    }
 }

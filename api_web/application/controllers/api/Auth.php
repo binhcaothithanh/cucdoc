@@ -10,13 +10,12 @@ class Auth extends CI_Controller
         parent::__construct();
         // die('goto /api/auth/construct of AUth.php');
         $this->load->model('User_model');
+        $this->load->helper('jwt');
+
         // Thiết lập header trả về chuẩn JSON RESTful
         header('Content-Type: application/json; charset=utf-8');
     }
-    public function index()
-    {
-        die('goto /api/auth/index of AUth.php');
-    }
+    public function index() {}
 
     // API Đăng ký: POST /api/auth/register
     public function register()
@@ -111,6 +110,8 @@ class Auth extends CI_Controller
 
         // Tìm user theo số điện thoại
         $user = $this->User_model->get_user_by_phone($phone);
+        // var_dump($user); // Debug: In ra thông tin user để kiểm tra
+        // die;
         if (!$user) {
             echo json_encode(array(
                 'status' => false,
@@ -138,7 +139,8 @@ class Auth extends CI_Controller
         }
 
         // Tạo một Access Token đơn giản (hoặc tích hợp JWT sau)
-        $fake_token = bin2hex(random_bytes(32));
+        $jwt = generate_jwt_token($user);
+
 
         echo json_encode(array(
             'status' => true,
@@ -148,8 +150,31 @@ class Auth extends CI_Controller
                 'phone' => $user['phone'],
                 'role' => $user['role'],
                 'debt_balance' => $user['debt_balance'],
-                'access_token' => $fake_token
+                'access_token' => $jwt,
             )
         ));
+    }
+
+    public function me()
+    {
+        $user_data = validate_request_token(); // Lấy thông tin từ token đã định nghĩa trong helper
+        $user_id = isset($user_data['id']) ? $user_data['id'] : null;
+
+        if (!$user_id) {
+            echo json_encode(array('status' => false, 'message' => 'Không tìm thấy thông tin định danh.'));
+            return;
+        }
+
+        $user = $this->User_model->get_user_by_id($user_id); // Hàm lấy user theo ID trong Model của bạn
+        if ($user) {
+            // Loại bỏ password_hash trước khi trả về cho client
+            unset($user['password_hash']);
+            echo json_encode(array(
+                'status' => true,
+                'data' => $user
+            ));
+        } else {
+            echo json_encode(array('status' => false, 'message' => 'Người dùng không tồn tại.'));
+        }
     }
 }
