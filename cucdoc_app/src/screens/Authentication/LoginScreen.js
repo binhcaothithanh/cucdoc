@@ -10,8 +10,8 @@ export default function LoginScreen({ navigation }) {
     const dispatch = useDispatch();
     const { isLoading } = useSelector((state) => state.auth);
 
-    const [phone, setPhone] = useState('');
-    const [password, setPassword] = useState('');
+    const [phone, setPhone] = useState('0911490000');
+    const [password, setPassword] = useState('123456');
 
     const handleLogin = async () => {
         if (!phone || !password) {

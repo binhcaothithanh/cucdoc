@@ -16,7 +16,7 @@ export const instance = axios.create({
 });
 
 export const authInstance = axios.create({
-    baseURL: process.env.EXPO_PUBLIC_HOST
+    baseURL: BASE_URL,
 });
 
 // Sửa thành async (config) để giải quyết Promise từ AsyncStorage

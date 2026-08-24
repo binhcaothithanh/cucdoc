@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { instance } from '../../utils/api';
+import { instance, authInstance } from '../../utils/api';
 import { saveToken, removeToken } from '../../utils/asyncStorageHelpers';
 
 // Thunk Đăng ký (Dùng instance từ api.js, vì interceptors đã tự động trả về response.data)
@@ -35,6 +35,20 @@ export const loginUser = createAsyncThunk(
             }
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || error.message || 'Lỗi kết nối server');
+        }
+    }
+);
+
+export const fetchCurrentUser = createAsyncThunk(
+    'auth/fetchCurrentUser',
+    async (_, { rejectWithValue }) => {
+        try {
+            // Dùng authInstance vì nó đã tự đính kèm token từ Redux hoặc AsyncStorage
+            const res = await authInstance.get('/api/auth/me'); // Hoặc endpoint lấy profile của bạn
+            console.log('fetchCurrentUser response:', res);
+            return res.status ? res.data : rejectWithValue(res.message);
+        } catch (error) {
+            return rejectWithValue('Token hết hạn hoặc lỗi kết nối');
         }
     }
 );
@@ -75,6 +89,7 @@ const authSlice = createSlice({
             })
             .addCase(loginUser.fulfilled, (state, action) => {
                 state.isLoading = false;
+                console.log('Login fulfilled action payload:', action.payload);
                 state.token = action.payload.access_token;
                 state.userInfo = action.payload;
             })
@@ -96,6 +111,13 @@ const authSlice = createSlice({
             })
             // Logout
             .addCase(logoutUser.fulfilled, (state) => {
+                state.token = null;
+                state.userInfo = null;
+            })
+            .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+                state.userInfo = action.payload; // Gán data trả về từ API /api/auth/me vào userInfo
+            })
+            .addCase(fetchCurrentUser.rejected, (state) => {
                 state.token = null;
                 state.userInfo = null;
             });
