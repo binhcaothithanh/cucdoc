@@ -56,6 +56,7 @@ $route['default_controller'] = 'api/auth';
 $route['api/auth/register'] = 'api/auth/register';
 $route['api/auth/login'] = 'api/auth/login'; // t
 $route['api/auth/me'] = 'api/auth/me'; // t
+$route['api/auth/updatestatus'] = 'api/auth/updatestatus'; // t
 
 $route['api/profile/get'] = 'api/profile/get'; // t
 $route['api/profile/update'] = 'api/profile/update'; // t

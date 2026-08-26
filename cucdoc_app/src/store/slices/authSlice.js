@@ -29,6 +29,7 @@ export const loginUser = createAsyncThunk(
                 const { access_token } = response.data;
                 // Lưu token vào AsyncStorage
                 await saveToken(access_token);
+                console.log('response after login:', response.data);
                 return response.data; // Trả về thông tin user & token
             } else {
                 return rejectWithValue(response.message);
@@ -39,6 +40,20 @@ export const loginUser = createAsyncThunk(
     }
 );
 
+
+export const updateProviderStatus = createAsyncThunk(
+    'auth/updateProviderStatus',
+    async ({ status }, { rejectWithValue }) => {
+        try {
+            // Sends { status: newStatus } in JSON body
+            // Note: Use '/auth/updatestatus' since baseURL already includes '/api'
+            const res = await authInstance.put('/api/auth/updatestatus', { status });
+            return res.status ? res.data : rejectWithValue(res.message);
+        } catch (error) {
+            return rejectWithValue(error?.response?.data?.message || 'Token hết hạn hoặc lỗi kết nối');
+        }
+    }
+);
 export const fetchCurrentUser = createAsyncThunk(
     'auth/fetchCurrentUser',
     async (_, { rejectWithValue }) => {
@@ -109,7 +124,21 @@ const authSlice = createSlice({
                 state.isLoading = false;
                 state.error = action.payload;
             })
-            // Logout
+            .addCase(updateProviderStatus.pending, (state) => {
+                state.isLoading = true;
+                state.error = null;
+            })
+            .addCase(updateProviderStatus.fulfilled, (state, action) => {
+                state.isLoading = false;
+                // Cập nhật trạng thái mới vào userInfo trong Redux
+                if (state.userInfo) {
+                    state.userInfo.status = action.payload.status;
+                }
+            })
+            .addCase(updateProviderStatus.rejected, (state, action) => {
+                state.isLoading = false;
+                state.error = action.payload;
+            })
             .addCase(logoutUser.fulfilled, (state) => {
                 state.token = null;
                 state.userInfo = null;

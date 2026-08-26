@@ -150,6 +150,7 @@ class Auth extends CI_Controller
                 'phone' => $user['phone'],
                 'role' => $user['role'],
                 'debt_balance' => $user['debt_balance'],
+                'status' => $user['status'],
                 'access_token' => $jwt,
             )
         ));
@@ -175,6 +176,64 @@ class Auth extends CI_Controller
             ));
         } else {
             echo json_encode(array('status' => false, 'message' => 'Người dùng không tồn tại.'));
+        }
+    }
+
+    public function updatestatus()
+    {
+        $user_data = validate_request_token(); // Lấy thông tin từ token
+        $user_id = isset($user_data['id']) ? $user_data['id'] : null;
+
+        if (!$user_id) {
+            echo json_encode(array('status' => false, 'message' => 'Không tìm thấy thông tin định danh.'));
+            return;
+        }
+
+        // Lấy dữ liệu từ request body
+        $input = json_decode(trim(file_get_contents('php://input')), true);
+        if (empty($input)) {
+            $input = $this->input->post() ?: $this->input->get();
+        }
+        // var_dump($input['status']); // Debug: In ra dữ liệu nhận được từ client
+        // die;
+        $new_status = isset($input['status']) ? trim($input['status']) : null;
+
+        // 1. Chỉ cho phép user tự chuyển đổi giữa 'active' và 'offline'
+        // Không cho phép user tự đổi sang 'busy' (do hệ thống tự gán) hay 'ban' (do Admin)
+        $allowed_statuses = ['active', 'offline'];
+
+        if (!$new_status || !in_array($new_status, $allowed_statuses)) {
+            echo json_encode(array(
+                'status' => false,
+                'message' => 'Trạng thái không hợp lệ. Bạn chỉ có thể chuyển đổi giữa Hoạt động (active) hoặc Ngoại tuyến (offline).'
+            ));
+            return;
+        }
+
+        // (Tùy chọn) Kiểm tra nếu trong DB user hiện tại đang ở trạng thái 'busy' hoặc 'ban' thì chặn không cho đổi
+        $current_user = $this->User_model->get_user_by_id($user_id);
+        if ($current_user && in_array($current_user['status'], ['busy', 'ban'])) {
+            echo json_encode(array(
+                'status' => false,
+                'message' => 'Tài khoản đang ở trạng thái Bận hoặc bị Khóa, không thể thay đổi trạng thái lúc này.'
+            ));
+            return;
+        }
+
+        // Cập nhật trạng thái người dùng
+        $update_result = $this->User_model->update_user_status($user_id, $new_status);
+
+        if ($update_result) {
+            echo json_encode(array(
+                'status' => true,
+                'message' => 'Cập nhật trạng thái thành công.',
+                'data' => array('status' => $new_status)
+            ));
+        } else {
+            echo json_encode(array(
+                'status' => false,
+                'message' => 'Cập nhật trạng thái thất bại.'
+            ));
         }
     }
 }

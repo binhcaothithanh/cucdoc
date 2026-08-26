@@ -10,7 +10,7 @@ class Profile_model extends My_Model {
 
     // Lấy profile kèm theo thông tin trạng thái ban của user
     public function get_profile_by_user_id($user_id) {
-        $this->db->select('profiles.*, users.status as user_status, users.role, users.phone, users.debt_balance');
+        $this->db->select('profiles.*, users.status, users.role, users.phone, users.debt_balance');
         $this->db->from($this->table_name);
         $this->db->join('users', 'users.id = profiles.user_id');
         $this->db->where('profiles.user_id', $user_id);

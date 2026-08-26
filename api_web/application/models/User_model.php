@@ -55,4 +55,9 @@ class User_model extends My_Model {
         $query = $this->db->get_where($this->table_name, array('id' => $user_id));
         return $query->row_array();
     }
+
+    public function update_user_status($user_id, $new_status) {
+        $this->db->where('id', $user_id);
+        return $this->db->update($this->table_name, array('status' => $new_status));
+    }
 }
