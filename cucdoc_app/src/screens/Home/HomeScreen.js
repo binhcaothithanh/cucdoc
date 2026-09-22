@@ -23,6 +23,7 @@ export default function HomeScreen() {
             <View style={styles.btnWrapper}>
                 <CustomButton title="Đăng Xuất" type="secondary" onPress={handleLogout} />
                 <CustomButton title="Profile " type="secondary" onPress={() => navigation.navigate('Profile')} />
+                <CustomButton title="Wall " type="secondary" onPress={() => navigation.navigate('Wall')} />
             </View>
         </View>
     );

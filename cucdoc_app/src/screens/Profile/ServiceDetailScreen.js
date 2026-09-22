@@ -7,11 +7,12 @@ import * as ImagePicker from 'expo-image-picker';
 import { useDispatch, useSelector } from 'react-redux';
 import CustomInput from '../../components/common/CustomInput';
 import CustomButton from '../../components/common/CustomButton';
+import SafeAreaContainer from '../../components/common/SafeAreaContainer'; // Import component chuẩn
 import { profileStyles } from './profileStyles';
 import { saveServiceWithImage, fetchServices } from '../../store/slices/profileSlice';
 
 export default function ServiceDetailScreen({ route, navigation }) {
-    const { service, userInfo } = route.params || {}; 
+    const { service, userInfo } = route.params || {};
     const dispatch = useDispatch();
     const { isLoading } = useSelector((state) => state.profile);
 
@@ -80,12 +81,12 @@ export default function ServiceDetailScreen({ route, navigation }) {
 
         if (saveServiceWithImage.fulfilled.match(resultAction)) {
             Alert.alert('Thành công', 'Lưu dịch vụ thành công!', [
-                { 
-                    text: 'OK', 
+                {
+                    text: 'OK',
                     onPress: () => {
                         dispatch(fetchServices(userInfo?.id || service?.provider_id));
                         navigation.goBack();
-                    } 
+                    }
                 }
             ]);
         } else {
@@ -101,8 +102,8 @@ export default function ServiceDetailScreen({ route, navigation }) {
         if (service?.images) {
             // Kiểm tra xem chuỗi ảnh đã chứa http hay chưa để tránh lặp domain
             const imageBaseUrl = process.env.EXPO_PUBLIC_IMAGE_SERVICE_URL;
-            const imgUri = service.images.startsWith('http') 
-                ? service.images 
+            const imgUri = service.images.startsWith('http')
+                ? service.images
                 : `${imageBaseUrl}${service.images}`;
             return { uri: imgUri };
         }
@@ -111,44 +112,46 @@ export default function ServiceDetailScreen({ route, navigation }) {
     };
 
     return (
-        <View style={profileStyles.container}>
-            <Text style={profileStyles.headerTitle}>{isEditing ? 'Cập Nhật Dịch Vụ' : 'Thêm Dịch Vụ Mới'}</Text>
+        <SafeAreaContainer style={profileStyles.safeAreaContainer}>
+            <View style={profileStyles.container}>
+                <Text style={profileStyles.headerTitle}>{isEditing ? 'Cập Nhật Dịch Vụ' : 'Thêm Dịch Vụ Mới'}</Text>
 
-            {isLocked && (
-                <View style={[profileStyles.sectionCard, { backgroundColor: '#fce8e6' }]}>
-                    <Text style={{ color: '#c5221f', fontWeight: 'bold' }}>⚠️ Dịch vụ này đang bị Khóa (Locked) bởi Quản trị viên.</Text>
+                {isLocked && (
+                    <View style={[profileStyles.sectionCard, { backgroundColor: '#fce8e6' }]}>
+                        <Text style={{ color: '#c5221f', fontWeight: 'bold' }}>⚠️ Dịch vụ này đang bị Khóa (Locked) bởi Quản trị viên.</Text>
+                    </View>
+                )}
+
+                <CustomInput label="Tên dịch vụ *" value={title} onChangeText={setTitle} editable={!isLocked} />
+                <CustomInput label="Giá dịch vụ (VNĐ) *" value={price} onChangeText={setPrice} keyboardType="numeric" editable={!isLocked} />
+                <CustomInput label="Mô tả chi tiết" value={description} onChangeText={setDescription} editable={!isLocked} />
+
+                <View style={profileStyles.sectionCard}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', marginBottom: 8 }}>Hình ảnh dịch vụ:</Text>
+                    <TouchableOpacity style={styles.imagePickerBtn} onPress={pickImage} disabled={isLocked}>
+                        <Image source={getImageSource()} style={styles.previewImage} />
+                        {!selectedImage && !service?.images && (
+                            <View style={styles.overlayTextContainer}>
+                                <Text style={{ color: '#fff', fontWeight: 'bold', backgroundColor: 'rgba(0,0,0,0.4)', padding: 4 }}>+ Chọn hình ảnh</Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
                 </View>
-            )}
 
-            <CustomInput label="Tên dịch vụ *" value={title} onChangeText={setTitle} editable={!isLocked} />
-            <CustomInput label="Giá dịch vụ (VNĐ) *" value={price} onChangeText={setPrice} keyboardType="numeric" editable={!isLocked} />
-            <CustomInput label="Mô tả chi tiết" value={description} onChangeText={setDescription} editable={!isLocked} />
+                <View style={[profileStyles.sectionCard, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
+                    <Text style={{ fontSize: 16, fontWeight: '600' }}>Kích hoạt (Cho phép đặt dịch vụ):</Text>
+                    <Switch
+                        value={isActive}
+                        onValueChange={(val) => setIsActive(val)}
+                        disabled={isLocked}
+                    />
+                </View>
 
-            <View style={profileStyles.sectionCard}>
-                <Text style={{ fontSize: 14, fontWeight: '600', marginBottom: 8 }}>Hình ảnh dịch vụ:</Text>
-                <TouchableOpacity style={styles.imagePickerBtn} onPress={pickImage} disabled={isLocked}>
-                    <Image source={getImageSource()} style={styles.previewImage} />
-                    {!selectedImage && !service?.images && (
-                        <View style={styles.overlayTextContainer}>
-                            <Text style={{ color: '#fff', fontWeight: 'bold', backgroundColor: 'rgba(0,0,0,0.4)', padding: 4 }}>+ Chọn hình ảnh</Text>
-                        </View>
-                    )}
-                </TouchableOpacity>
+                {!isLocked && (
+                    <CustomButton title={isEditing ? 'Lưu Thay Đổi' : 'Tạo Dịch Vụ'} onPress={handleSave} isLoading={isLoading} />
+                )}
             </View>
-
-            <View style={[profileStyles.sectionCard, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
-                <Text style={{ fontSize: 16, fontWeight: '600' }}>Kích hoạt (Cho phép đặt dịch vụ):</Text>
-                <Switch 
-                    value={isActive} 
-                    onValueChange={(val) => setIsActive(val)} 
-                    disabled={isLocked}
-                />
-            </View>
-
-            {!isLocked && (
-                <CustomButton title={isEditing ? 'Lưu Thay Đổi' : 'Tạo Dịch Vụ'} onPress={handleSave} isLoading={isLoading} />
-            )}
-        </View>
+        </SafeAreaContainer>
     );
 }
 

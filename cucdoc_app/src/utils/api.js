@@ -34,7 +34,7 @@ authInstance.interceptors.request.use(
             config.headers.Authorization = `Bearer ${token}`;
         }
 
-        console.log('Starting Request with Token attached');
+        // console.log('Starting Request with Token attached');
         console.log(config);
         return config;
     },
@@ -97,8 +97,8 @@ authInstance.interceptors.response.use(
     response => {
         // === LOG DỮ LIỆU KHI API THÀNH CÔNG ===
         console.log('=== API GỌI THÀNH CÔNG ===');
-        console.log('Mã trạng thái (Status):', response.status);
-        console.log('Dữ liệu (Response Data):', response.data);
+        // console.log('Mã trạng thái (Status):', response.status);
+        console.log('Dữ liệu (Response từ authInstance):', response);
         // Bạn có thể dùng JSON.stringify để hiển thị object rõ ràng hơn trong môi trường React Native
         // console.log('Dữ liệu chi tiết:', JSON.stringify(response.data, null, 2));
 

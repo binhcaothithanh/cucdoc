@@ -1,25 +1,21 @@
-
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
-import CustomButton from '../../components/common/CustomButton';
 import CustomPicker from '../../components/common/CustomPicker';
+import SafeAreaContainer from '../../components/common/SafeAreaContainer';
 import { profileStyles } from './profileStyles';
 import { fetchServices } from '../../store/slices/profileSlice';
 import { updateProviderStatus } from '../../store/slices/authSlice';
-
+import UserService from './components/UserService';
+import UserPost from './components/UserPost';
 export default function ProfileScreen({ navigation }) {
     const dispatch = useDispatch();
     const userInfo = useSelector((state) => state.auth.userInfo);
-
-    // Lấy danh sách dịch vụ trực tiếp từ Redux State thay vì hardcode
     const { services } = useSelector((state) => state.profile);
 
-    // User tự chỉnh trạng thái cá nhân (Active hoặc Offline). Trạng thái Busy do hệ thống tự gán.
-    // Đồng bộ trạng thái ban đầu từ userInfo của Redux
-    console.log('ProfileScreen: userInfo.status:', userInfo);
     const [availability, setAvailability] = useState(userInfo?.status || 'active');
-    // Chỉ gọi API lấy danh sách dịch vụ 1 lần duy nhất khi vào màn hình (nếu mảng services đang trống)
+    // State lưu tab hiện tại (mặc định tab 3 hoặc tuỳ chỉnh theo nhu cầu)
+    const [activeTab, setActiveTab] = useState(3);
 
     useEffect(() => {
         if (userInfo?.status) {
@@ -28,7 +24,6 @@ export default function ProfileScreen({ navigation }) {
     }, [userInfo?.status]);
 
     useEffect(() => {
-        console.log('ProfileScreen useEffect: userInfo:', userInfo, 'services:', services);
         if (userInfo?.role === 'provider' && services.length === 0) {
             dispatch(fetchServices(userInfo.id));
         }
@@ -39,9 +34,7 @@ export default function ProfileScreen({ navigation }) {
         { label: '🔴 Ngoại tuyến (Tạm nghỉ)', value: 'offline' }
     ];
 
-    // Xử lý khi user chọn thay đổi trạng thái active/offline thủ công
     const handleStatusChange = async (newStatus) => {
-        // Kiểm tra nếu đang bị ban hoặc busy thì chặn không cho đổi
         if (userInfo?.status === 'ban') {
             Alert.alert('Thông báo', 'Tài khoản của bạn đang bị cấm (Ban) bởi quản trị viên.');
             return;
@@ -52,119 +45,108 @@ export default function ProfileScreen({ navigation }) {
         }
 
         setAvailability(newStatus);
-
-        // TODO: Gọi API cập nhật trạng thái lên server tại đây
-        const res = await dispatch(updateProviderStatus({ status: newStatus }));
-        // if (!res.success) { setAvailability(userInfo.status); // rollback nếu lỗi }
+        await dispatch(updateProviderStatus({ status: newStatus }));
     };
 
     const isBanned = userInfo?.status === 'ban';
     const isBusy = userInfo?.status === 'busy';
 
     return (
-        <ScrollView style={profileStyles.container}>
-            <Text style={profileStyles.headerTitle}>Trang Cá Nhân & Dịch Vụ</Text>
+        <SafeAreaContainer style={profileStyles.safeAreaContainer}>
+            {/* <ScrollView 
+        style={profileStyles.container}
+        contentContainerStyle={{ paddingBottom: 80 }} // Ensures enough space to scroll all the way down
+        showsVerticalScrollIndicator={false}
+    > */}
+            <View style={{ flex: 1, paddingHorizontal: 16 }}>
+                <Text style={profileStyles.headerTitle}>Trang Cá Nhân & Dịch Vụ</Text>
 
-            {/* Thông tin tài khoản */}
-            <View style={profileStyles.sectionCard}>
-                <Text style={profileStyles.sectionTitle}>Thông tin tài khoản</Text>
-                <Text>SĐT: {userInfo?.phone}</Text>
-                <Text>Vai trò: {userInfo?.role === 'provider' ? 'Thợ / Huấn luyện viên' : 'Khách hàng'}</Text>
-            </View>
-
-            {/* Thông báo nếu tài khoản bị Ban */}
-            {isBanned && (
-                <View style={[profileStyles.sectionCard, { backgroundColor: '#fce8e6' }]}>
-                    <Text style={{ color: '#c5221f', fontWeight: 'bold' }}>⛔ Tài khoản của bạn đã bị Ban. Bạn không thể nhận lịch dịch vụ mới.</Text>
-                </View>
-            )}
-
-            {/* Trạng thái khả dụng của User */}
-            {userInfo?.role === 'provider' && !isBanned && (
+                {/* Thông tin tài khoản */}
                 <View style={profileStyles.sectionCard}>
-                    <Text style={profileStyles.sectionTitle}>Trạng thái phục vụ của bạn</Text>
-
-                    {isBusy ? (
-                        <View style={{ padding: 10, backgroundColor: '#fff3cd', borderRadius: 6, borderWidth: 1, borderColor: '#ffeeba' }}>
-                            <Text style={{ color: '#856404', fontWeight: 'bold' }}>🟡 Trạng thái hiện tại: Đang bận (Busy)</Text>
-                            <Text style={{ fontSize: 12, color: '#856404', marginTop: 4 }}>
-                                Hệ thống tự động khóa trạng thái này do bạn đang có lịch dịch vụ đang xử lý. Không thể thay đổi thủ công cho tới khi hoàn tất.
-                            </Text>
-                        </View>
-                    ) : (
-                        <>
-                            <CustomPicker
-                                label="Chọn trạng thái"
-                                value={availability}
-                                options={availabilityOptions}
-                                onSelect={handleStatusChange}
-                            />
-                            <Text style={{ fontSize: 12, color: '#666', fontStyle: 'italic', marginTop: 6 }}>
-                                * Hoạt động: Sẵn sàng nhận order từ khách. Ngoại tuyến: Tạm ngưng nhận lịch.
-                            </Text>
-                        </>
-                    )}
+                    <Text style={profileStyles.sectionTitle}>Thông tin tài khoản</Text>
+                    <Text>SĐT: {userInfo?.phone}</Text>
+                    <Text>Vai trò: {userInfo?.role === 'provider' ? 'Thợ / Huấn luyện viên' : 'Khách hàng'}</Text>
                 </View>
-            )}
 
-            {/* Quản lý danh sách Dịch vụ (Dành cho Provider) */}
-            {userInfo?.role === 'provider' && (
-                <View style={profileStyles.sectionCard}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                        <Text style={profileStyles.sectionTitle}>Dịch vụ của tôi</Text>
-                        <CustomButton
-                            title="+ Thêm dịch vụ"
-                            onPress={() => navigation.navigate('ServiceDetail', { service: null })}
-                        />
+                {/* Thông báo nếu tài khoản bị Ban */}
+                {isBanned && (
+                    <View style={[profileStyles.sectionCard, { backgroundColor: '#fce8e6' }]}>
+                        <Text style={{ color: '#c5221f', fontWeight: 'bold' }}>⛔ Tài khoản của bạn đã bị Ban. Bạn không thể nhận lịch dịch vụ mới.</Text>
                     </View>
+                )}
 
-                    {/* {services && services.length > 0 ? (
-                        services.map((item) => (
-                            <TouchableOpacity
-                                key={item.id}
-                                style={profileStyles.serviceItem}
-                                onPress={() => navigation.navigate('ServiceDetail', { service: item })}
-                            >
-                                <View>
-                                    <Text style={profileStyles.serviceTitle}>{item.title}</Text>
-                                    <Text style={profileStyles.servicePrice}>{Number(item.price).toLocaleString()} VNĐ</Text>
-                                    <Text style={{ fontSize: 11, color: item.status === 'active' ? 'green' : (item.status === 'locked' ? 'red' : 'gray') }}>
-                                        Trạng thái: [{item.status ? item.status.toUpperCase() : 'DISABLED'}]
-                                    </Text>
-                                </View>
-                                <Text style={{ color: '#007AFF', fontWeight: 'bold' }}>Sửa &gt;</Text>
-                            </TouchableOpacity>
-                        ))
-                    ) : (
-                        <Text style={{ textAlign: 'center', color: '#888', fontStyle: 'italic', marginVertical: 15 }}>
-                            Chưa có dịch vụ nào. Hãy bấm thêm dịch vụ mới!
-                        </Text>
-                    )} */}
+                {/* Trạng thái khả dụng của User */}
+                {userInfo?.role === 'provider' && !isBanned && (
+                    <View style={profileStyles.sectionCard}>
+                        <Text style={profileStyles.sectionTitle}>Trạng thái phục vụ của bạn</Text>
 
-                    {services && services.length > 0 ? (
-                        services.map((item) => (
-                            <TouchableOpacity
-                                key={item.id}
-                                style={profileStyles.serviceItem}
-                                onPress={() => navigation.navigate('ServiceDetail', { service: item })}
-                            >
-                                <View>
-                                    <Text style={profileStyles.serviceTitle}>{item.title}</Text>
-                                    <Text style={profileStyles.servicePrice}>{Number(item.price).toLocaleString()} VNĐ</Text>
-                                    <Text style={{ fontSize: 11, color: item.status === 'active' ? 'green' : (item.status === 'locked' ? 'red' : 'gray') }}>
-                                        Trạng thái: [{item.status ? item.status.toUpperCase() : 'DISABLED'}]
-                                    </Text>
-                                </View>
-                                <Text style={{ color: '#007AFF', fontWeight: 'bold' }}>Sửa &gt;</Text>
-                            </TouchableOpacity>
-                        ))
-                    ) : (
-                        <Text style={{ textAlign: 'center', color: '#888', fontStyle: 'italic', marginVertical: 15 }}>
-                            Chưa có dịch vụ nào. Hãy bấm thêm dịch vụ mới!
-                        </Text>
+                        {isBusy ? (
+                            <View style={{ padding: 10, backgroundColor: '#fff3cd', borderRadius: 6, borderWidth: 1, borderColor: '#ffeeba' }}>
+                                <Text style={{ color: '#856404', fontWeight: 'bold' }}>🟡 Trạng thái hiện tại: Đang bận (Busy)</Text>
+                                <Text style={{ fontSize: 12, color: '#856404', marginTop: 4 }}>
+                                    Hệ thống tự động khóa trạng thái này do bạn đang có lịch dịch vụ đang xử lý. Không thể thay đổi thủ công cho tới khi hoàn tất.
+                                </Text>
+                            </View>
+                        ) : (
+                            <>
+                                <CustomPicker
+                                    label="Chọn trạng thái"
+                                    value={availability}
+                                    options={availabilityOptions}
+                                    onSelect={handleStatusChange}
+                                />
+                                <Text style={{ fontSize: 12, color: '#666', fontStyle: 'italic', marginTop: 6 }}>
+                                    * Hoạt động: Sẵn sàng nhận order từ khách. Ngoại tuyến: Tạm ngưng nhận lịch.
+                                </Text>
+                            </>
+                        )}
+                    </View>
+                )}
+
+                {/* Thanh điều hướng 3 Tab */}
+                <View style={profileStyles.tabBar}>
+                    <TouchableOpacity
+                        style={[profileStyles.tabItem, activeTab === 1 && profileStyles.activeTabItem]}
+                        onPress={() => setActiveTab(1)}
+                    >
+                        <Text style={[profileStyles.tabText, activeTab === 1 && profileStyles.activeTabText]}>Post</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={[profileStyles.tabItem, activeTab === 2 && profileStyles.activeTabItem]}
+                        onPress={() => setActiveTab(2)}
+                    >
+                        <Text style={[profileStyles.tabText, activeTab === 2 && profileStyles.activeTabText]}>Tab 2</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={[profileStyles.tabItem, activeTab === 3 && profileStyles.activeTabItem]}
+                        onPress={() => setActiveTab(3)}
+                    >
+                        <Text style={[profileStyles.tabText, activeTab === 3 && profileStyles.activeTabText]}>Dịch vụ</Text>
+                    </TouchableOpacity>
+                </View>
+
+                {/* Nội dung tương ứng theo Tab được chọn */}
+                <View style={profileStyles.tabContent}>
+                    {activeTab === 1 && (
+                        <View >
+                            <UserPost navigation={navigation} />
+                        </View>
+                    )}
+
+                    {activeTab === 2 && (
+                        <View style={profileStyles.emptyContainer}>
+                            <Text style={profileStyles.emptyText}>Nội dung Tab 2 (Trống)</Text>
+                        </View>
+                    )}
+
+                    {activeTab === 3 && (
+                        <UserService navigation={navigation} />
                     )}
                 </View>
-            )}
-        </ScrollView>
+            </View>
+            {/* </ScrollView> */}
+        </SafeAreaContainer>
     );
 }

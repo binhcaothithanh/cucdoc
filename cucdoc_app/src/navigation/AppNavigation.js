@@ -6,7 +6,9 @@ import { useSelector } from 'react-redux';
 import LoginScreen from '../screens/Authentication/LoginScreen';
 import RegisterScreen from '../screens/Authentication/RegisterScreen';
 import HomeScreen from '../screens/Home/HomeScreen';
+
 import ProfileScreen from '../screens/Profile/ProfileScreen';
+import wallScreen from '../screens/Wall/WallScreen';
 import ServiceDetailScreen from '../screens/Profile/ServiceDetailScreen';
 
 const Stack = createNativeStackNavigator();
@@ -17,8 +19,8 @@ export default function AppNavigation() {
 
     // Kiểm tra nếu user bị Ban từ backend
     const isBanned = userInfo?.status === 'ban';
-    console.log('isBanned:', isBanned);
-    console.log('token:', token);
+    // console.log('isBanned:', isBanned);
+    // console.log('token:', token);
     return (
         <NavigationContainer>
             <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -32,8 +34,7 @@ export default function AppNavigation() {
                     <>
                         <Stack.Screen name="Home" component={HomeScreen} />
                         <Stack.Screen name="Profile" component={ProfileScreen} />
-
-
+                        <Stack.Screen name="Wall" component={wallScreen} />
                         <Stack.Screen name="ServiceDetail" component={ServiceDetailScreen} />
                     </>
                 )}

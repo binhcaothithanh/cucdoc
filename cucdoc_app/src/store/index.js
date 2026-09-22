@@ -1,12 +1,16 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
 import profileReducer from './slices/profileSlice';
+import wallReducer from './slices/wallSlice'; // Import wallReducer
+import newsReducer from './slices/newsSlice'; // Import newsReducer
 import { injectStore } from '../utils/api';
 
 export const store = configureStore({
     reducer: {
         auth: authReducer,
         profile: profileReducer,
+        wall: wallReducer, // Thêm wallReducer vào store
+        news: newsReducer, // Thêm newsReducer vào store
         // Các slice khác sẽ thêm ở các step sau...
     },
     middleware: (getDefaultMiddleware) =>
