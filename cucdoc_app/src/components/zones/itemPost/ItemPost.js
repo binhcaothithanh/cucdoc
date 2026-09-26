@@ -27,7 +27,7 @@ export default function ItemPost({ item, navigation }) {
                     <Text style={{ color: '#fff', fontWeight: 'bold' }}>ID</Text>
                 </View>
                 <View>
-                    <Text style={itemStyle.providerName}>Thành viên #{item?.author_id}</Text>
+                    <Text style={itemStyle.providerName}>Thành viên #{item?.owner_id}</Text>
                     <Text style={itemStyle.postTypeLabel}>⭐ Bài viết quảng bá dịch vụ</Text>
                 </View>
             </View>

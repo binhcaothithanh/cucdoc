@@ -10,9 +10,9 @@ import SafeAreaContainer from '../../components/common/SafeAreaContainer';
 // import ItemPost from '../../components/zones/itemPost/itemPost'; // wrong
 import ItemPost from '../../components/zones/itemPost/ItemPost';
 export default function WallScreen({ navigation }) {
-    // const dispatch = useDispatch();
-    // const { feedServices, isLoading } = useSelector((state) => state.wall);
-    // const userInfo = useSelector((state) => state.auth.userInfo);
+    const dispatch = useDispatch();
+    const { feedServices, isLoading } = useSelector((state) => state.wall);
+    const userInfo = useSelector((state) => state.auth.userInfo);
     // const myServices = useSelector((state) => state.profile.services || []);
 
     // const [isModalVisible, setIsModalVisible] = useState(false);
@@ -20,15 +20,16 @@ export default function WallScreen({ navigation }) {
     // const [postImage, setPostImage] = useState(null);
     // const [selectedServiceId, setSelectedServiceId] = useState(null); // Lưu service được chọn
 
-    // useEffect(() => {
-    //     dispatch(fetchWallFeed());
-    //     if (userInfo?.id) {
-    //         dispatch(fetchServices(userInfo.id)); // Tải danh sách dịch vụ để gán vào bài post
-    //     }else{
-    //         Alert.alert('Lỗi', 'Không thể lấy thông tin người dùng. Vui lòng đăng nhập lại.');
-    //         console.log('userinfo is null or undefined:', userInfo);
-    //     }
-    // }, [dispatch, userInfo]);
+    useEffect(() => {
+        dispatch(fetchWallFeed());
+        if (userInfo?.id) {
+            dispatch(fetchServices(userInfo.id)); // Tải danh sách dịch vụ để gán vào bài post
+        } else {
+            Alert.alert('Lỗi', 'Không thể lấy thông tin người dùng. Vui lòng đăng nhập lại.');
+            // console.log('userinfo is null or undefined:', userInfo);
+        }
+        // console.log('WallScreen useEffect executed. feedServices:', feedServices);
+    }, [dispatch, userInfo]);
 
     // const pickImage = async () => {
     //     let result = await ImagePicker.launchImageLibraryAsync({
@@ -80,7 +81,22 @@ export default function WallScreen({ navigation }) {
     return (
         <SafeAreaContainer style={wallStyles.safeAreaContainer}>
             <View style={wallStyles.container}>
-             
+                {
+                    isLoading && feedServices.length === 0 ? (
+                        <View>
+                            <Text>is loading and feedserviece length = 0</Text>
+                            <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 20 }} />
+                        </View>
+                    ) : (
+                        <FlatList
+                            showsVerticalScrollIndicator={false}
+                            contentContainerStyle={{ paddingBottom: 600 }} data={feedServices}
+                            keyExtractor={(item, index) => `${item.author_id}_${item.id}_${index}`}
+
+                            renderItem={({ item }) => <ItemPost item={item} navigation={navigation} />}
+                        />
+                    )
+                }
             </View>
         </SafeAreaContainer>
     );
