@@ -39,6 +39,22 @@ export const saveServiceWithImage = createAsyncThunk(
     }
 );
 
+// Thêm vào profileSlice.js của bạn
+export const addNewService = createAsyncThunk(
+    'profile/addNewService',
+    async (formData, { rejectWithValue }) => {
+        try {
+            // API riêng biệt cho việc tạo mới dịch vụ có hỗ trợ upload ảnh
+            const res = await authInstance.post('/api/services/create', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            return res.status ? res.data : rejectWithValue(res.message);
+        } catch (error) {
+            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+        }
+    }
+);
+
 const profileSlice = createSlice({
     name: 'profile',
     initialState: {
@@ -84,6 +100,20 @@ const profileSlice = createSlice({
                 }
             })
             .addCase(saveServiceWithImage.rejected, (state, action) => {
+                state.isLoading = false;
+                state.error = action.payload;
+            })
+            .addCase(addNewService.pending, (state) => {
+                state.isLoading = true;
+                state.error = null;
+            })
+            .addCase(addNewService.fulfilled, (state, action) => {
+                state.isLoading = false;
+                const newService = action.payload.data || action.payload;
+                // Thêm mới dịch vụ vào đầu danh sách state
+                state.services.unshift(newService);
+            })
+            .addCase(addNewService.rejected, (state, action) => {
                 state.isLoading = false;
                 state.error = action.payload;
             });

@@ -9,12 +9,17 @@ export const Styles = StyleSheet.create({
         flex: 1,
         padding: 12
     },
+    screenContainer: {
+        paddingHorizontal: 10,
+        paddingBottom: 24,
+        flex: 1,
+    },
     openModalBtn: {
         backgroundColor: '#007AFF',
-        padding: 12,
+        padding: 10,
         borderRadius: 8,
         alignItems: 'center',
-        marginBottom: 12,
+        marginBottom: 5,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -109,7 +114,7 @@ export const Styles = StyleSheet.create({
         borderColor: '#ddd',
         borderRadius: 8,
         padding: 10,
-        height: 100,
+        height: 60,
         textAlignVertical: 'top',
         marginBottom: 12
     },

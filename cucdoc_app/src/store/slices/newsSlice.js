@@ -21,19 +21,38 @@ export const fetchMyPosts = createAsyncThunk(
 );
 
 // Thunk tạo bài post mới của tôi
-export const createMyPost = createAsyncThunk(
-    'news/createMyPost',
+// export const createMyPost = createAsyncThunk(
+//     'news/createMyPost',
+//     async (formData, { rejectWithValue }) => {
+//         try {
+//             const response = await axiosInstance.post('/news/create', formData, {
+//                 headers: { 'Content-Type': 'multipart/form-data' },
+//             });
+//             if (response.data.status) {
+//                 return response.data.data;
+//             }
+//             return rejectWithValue(response.data.message);
+//         } catch (error) {
+//             return rejectWithValue(error.message);
+//         }
+//     }
+// );
+
+export const createWallPost = createAsyncThunk(
+    'wall/createWallPost',
     async (formData, { rejectWithValue }) => {
         try {
-            const response = await axiosInstance.post('/news/create', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-            if (response.data.status) {
-                return response.data.data;
+            const res = await authInstance.post('/api/wall/create_post', formData);
+            console.log('createWallPost API response:', res);
+
+            if (res.status) {
+                // Return the newly created post object
+                return res.data;
+            } else {
+                return rejectWithValue(res.message);
             }
-            return rejectWithValue(response.data.message);
         } catch (error) {
-            return rejectWithValue(error.message);
+            return rejectWithValue(error?.response?.data?.message || error.message || 'Lỗi kết nối server');
         }
     }
 );
@@ -57,6 +76,19 @@ const newsSlice = createSlice({
                 state.myPosts = action.payload;
             })
             .addCase(fetchMyPosts.rejected, (state, action) => {
+                state.isLoading = false;
+                state.error = action.payload;
+            })
+            // Create My Post
+            .addCase(createWallPost.pending, (state) => {
+                state.isLoading = true;
+            })
+            .addCase(createWallPost.fulfilled, (state, action) => {
+                state.isLoading = false;
+                // Add the new post to the top of the list
+                state.myPosts.unshift(action.payload);
+            })
+            .addCase(createWallPost.rejected, (state, action) => {
                 state.isLoading = false;
                 state.error = action.payload;
             });

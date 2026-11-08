@@ -1,102 +1,207 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, FlatList, TouchableOpacity, Modal, ActivityIndicator, Alert, ScrollView } from 'react-native';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
+
+// import React, { useEffect, useState } from 'react';
+// import { View, Text, FlatList, ActivityIndicator } from 'react-native';
+// import { useDispatch, useSelector } from 'react-redux';
+// import { fetchWallFeed } from '../../store/slices/wallSlice';
+// import { wallStyles } from './wallStyle';
+// import SafeAreaContainer from '../../components/common/SafeAreaContainer';
+// import ItemPost from '../../components/zones/itemPost/ItemPost';
+
+// export default function WallScreen({ navigation }) {
+//     const dispatch = useDispatch();
+//     const { feedServices, isLoading, isMoreLoading, page, hasMore } = useSelector((state) => state.wall); // Hoặc lấy state tương ứng từ useSelector bên dưới
+
+//     // Lấy state từ wall slice
+//     // const wallState = useSelector((state) => state.wall);
+//     // const { feedServices, isLoading, isMoreLoading, page, hasMore } = wallState;
+
+//     // Tải dữ liệu trang đầu tiên khi mở màn hình
+//     useEffect(() => {
+//         dispatch(fetchWallFeed(1));
+//     }, [dispatch]);
+
+//     // Hàm load thêm dữ liệu khi kéo đến cuối danh sách
+//     const handleLoadMore = () => {
+//         if (isLoading || isMoreLoading || !hasMore) return;
+//         const nextPage = page + 1;
+//         dispatch(fetchWallFeed(nextPage));
+//     };
+
+//     // Component hiển thị loading ở dưới cùng khi đang tải thêm
+//     const renderFooter = () => {
+//         if (!isMoreLoading) return null;
+//         return (
+//             <View style={{ paddingVertical: 20 }}>
+//                 <ActivityIndicator size="small" color="#007AFF" />
+//             </View>
+//         );
+//     };
+
+//     return (
+//         <SafeAreaContainer style={wallStyles.safeAreaContainer}>
+//             <View style={wallStyles.container}>
+//                 {isLoading && feedServices.length === 0 ? (
+//                     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+//                         <ActivityIndicator size="large" color="#007AFF" />
+//                     </View>
+//                 ) : (
+//                     <FlatList
+//                         showsVerticalScrollIndicator={false}
+//                         contentContainerStyle={{ paddingBottom: 20 }} 
+//                         data={feedServices}
+//                         keyExtractor={(item, index) => `${item.author_id}_${item.id}_${index}`}
+//                         renderItem={({ item }) => <ItemPost item={item} navigation={navigation} />}
+//                         onEndReached={handleLoadMore}
+//                         onEndReachedThreshold={0.5} // Kích hoạt khi cuộn đến 50% cuối danh sách
+//                         ListFooterComponent={renderFooter}
+//                     />
+//                 )}
+//             </View>
+//         </SafeAreaContainer>
+//     );
+// }
+
+import React, { useCallback, useEffect, useRef } from 'react';
+import {
+    View,
+    FlatList,
+    ActivityIndicator,
+} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchWallFeed, createWallPost } from '../../store/slices/wallSlice';
-import { fetchServices } from '../../store/slices/profileSlice'; // Lấy danh sách dịch vụ của tôi
+
+import { fetchWallFeed } from '../../store/slices/wallSlice';
 import { wallStyles } from './wallStyle';
 import SafeAreaContainer from '../../components/common/SafeAreaContainer';
-// import ItemPost from '../../components/zones/itemPost/itemPost'; // wrong
 import ItemPost from '../../components/zones/itemPost/ItemPost';
+
 export default function WallScreen({ navigation }) {
     const dispatch = useDispatch();
-    const { feedServices, isLoading } = useSelector((state) => state.wall);
-    const userInfo = useSelector((state) => state.auth.userInfo);
-    // const myServices = useSelector((state) => state.profile.services || []);
 
-    // const [isModalVisible, setIsModalVisible] = useState(false);
-    // const [postContent, setPostContent] = useState('');
-    // const [postImage, setPostImage] = useState(null);
-    // const [selectedServiceId, setSelectedServiceId] = useState(null); // Lưu service được chọn
+    const {
+        feedServices,
+        isLoading,
+        isMoreLoading,
+        page,
+        hasMore,
+    } = useSelector((state) => state.wall);
 
+    // Prevent duplicate load-more requests before Redux updates.
+    const loadingMoreRef = useRef(false);
+
+    // Initial load
     useEffect(() => {
-        dispatch(fetchWallFeed());
-        if (userInfo?.id) {
-            dispatch(fetchServices(userInfo.id)); // Tải danh sách dịch vụ để gán vào bài post
-        } else {
-            Alert.alert('Lỗi', 'Không thể lấy thông tin người dùng. Vui lòng đăng nhập lại.');
-            // console.log('userinfo is null or undefined:', userInfo);
+        dispatch(fetchWallFeed(1));
+    }, [dispatch]);
+
+    // Load next page
+    const handleLoadMore = useCallback(() => {
+        if (loadingMoreRef.current) {
+            return;
         }
-        // console.log('WallScreen useEffect executed. feedServices:', feedServices);
-    }, [dispatch, userInfo]);
 
-    // const pickImage = async () => {
-    //     let result = await ImagePicker.launchImageLibraryAsync({
-    //         mediaTypes: ImagePicker.MediaType,
-    //         allowsEditing: true,
-    //         quality: 0.7,
-    //     });
-    //     if (!result.canceled) {
-    //         setPostImage(result.assets[0].uri);
-    //     }
-    // };
+        if (isLoading || isMoreLoading || !hasMore) {
+            return;
+        }
 
-    // const handleCreatePost = async () => {
-    //     if (!postContent.trim()) {
-    //         Alert.alert('Lỗi', 'Vui lòng nhập nội dung mô tả cho bài viết.');
-    //         return;
-    //     }
-    //     if (!selectedServiceId) {
-    //         Alert.alert('Lỗi', 'Vui lòng chọn dịch vụ tương ứng để gắn vào bài viết.');
-    //         return;
-    //     }
+        // Do not request page 2 before page 1 has loaded.
+        if (page < 1) {
+            return;
+        }
 
-    //     const formData = new FormData();
-    //     formData.append('description', postContent);
-    //     formData.append('service_id', selectedServiceId); // Gửi kèm service_id lên API
+        const nextPage = page + 1;
 
-    //     if (postImage) {
-    //         const filename = postImage.split('/').pop();
-    //         const match = /\.(\w+)$/.exec(filename);
-    //         const type = match ? `image/${match[1]}` : `image/jpeg`;
-    //         formData.append('image', { uri: postImage, name: filename, type });
-    //     }
+        loadingMoreRef.current = true;
 
-    //     const resultAction = await dispatch(createWallPost(formData));
-    //     console.log('handleCreatePost resultAction:', resultAction);
-    //     if (createWallPost.fulfilled.match(resultAction)) {
-    //         Alert.alert('Thành công', 'Đăng bài viết dịch vụ thành công!');
-    //         setIsModalVisible(false);
-    //         setPostContent('');
-    //         setPostImage(null);
-    //         setSelectedServiceId(null);
-    //         dispatch(fetchWallFeed());
-    //     } else {
-    //         Alert.alert('Thất bại', resultAction.payload || 'Không thể đăng bài.');
-    //     }
-    // };
+        console.log(
+            `[WallScreen] currentPage=${page}, nextPage=${nextPage}`
+        );
 
+        dispatch(fetchWallFeed(nextPage))
+            .unwrap()
+            .catch((error) => {
+                console.error(
+                    `[WallScreen] Failed to load page ${nextPage}:`,
+                    error
+                );
+            })
+            .finally(() => {
+                loadingMoreRef.current = false;
+            });
+    }, [
+        dispatch,
+        page,
+        isLoading,
+        isMoreLoading,
+        hasMore,
+    ]);
 
+    // Footer loading indicator
+    const renderFooter = useCallback(() => {
+        if (!isMoreLoading) {
+            return null;
+        }
+
+        return (
+            <View style={{ paddingVertical: 20 }}>
+                <ActivityIndicator
+                    size="small"
+                    color="#007AFF"
+                />
+            </View>
+        );
+    }, [isMoreLoading]);
+
+    // Initial loading screen
+    if (isLoading && feedServices.length === 0) {
+        return (
+            <SafeAreaContainer
+                style={wallStyles.safeAreaContainer}
+            >
+                <View
+                    style={{
+                        flex: 1,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                    }}
+                >
+                    <ActivityIndicator
+                        size="large"
+                        color="#007AFF"
+                    />
+                </View>
+            </SafeAreaContainer>
+        );
+    }
+
+    // Wall feed
     return (
-        <SafeAreaContainer style={wallStyles.safeAreaContainer}>
+        <SafeAreaContainer
+            style={wallStyles.safeAreaContainer}
+        >
             <View style={wallStyles.container}>
-                {
-                    isLoading && feedServices.length === 0 ? (
-                        <View>
-                            <Text>is loading and feedserviece length = 0</Text>
-                            <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 20 }} />
-                        </View>
-                    ) : (
-                        <FlatList
-                            showsVerticalScrollIndicator={false}
-                            contentContainerStyle={{ paddingBottom: 600 }} data={feedServices}
-                            keyExtractor={(item, index) => `${item.author_id}_${item.id}_${index}`}
-
-                            renderItem={({ item }) => <ItemPost item={item} navigation={navigation} />}
+                <FlatList
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{
+                        paddingBottom: 20,
+                    }}
+                    data={feedServices}
+                    keyExtractor={(item, index) =>
+                        `${item.item_type} _${item.id} _${index}`
+                    }
+                    renderItem={({ item }) => (
+                        <ItemPost
+                            item={item}
+                            navigation={navigation}
                         />
-                    )
-                }
+                    )}
+                    onEndReached={handleLoadMore}
+                    onEndReachedThreshold={0.2}
+                    ListFooterComponent={renderFooter}
+                    initialNumToRender={10}
+                    maxToRenderPerBatch={10}
+                    windowSize={7}
+                    removeClippedSubviews={true}
+                />
             </View>
         </SafeAreaContainer>
     );

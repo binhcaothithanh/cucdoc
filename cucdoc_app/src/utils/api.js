@@ -35,7 +35,9 @@ authInstance.interceptors.request.use(
         }
 
         // console.log('Starting Request with Token attached');
-        console.log(config);
+        console.log(
+            `[Auth API] ${config.method?.toUpperCase()} ${config.url}`
+        );
         return config;
     },
     (error) => Promise.reject(error)
@@ -47,6 +49,7 @@ instance.interceptors.request.use(
         // axios.getUri resolves baseURL + url + params automatically
         const fullUrl = axios.getUri(config);
         console.log(`[API Request] -> ${config.method?.toUpperCase()} ${fullUrl}`);
+        console.log('Request config headers:', config);
         return config;
     },
     (error) => Promise.reject(error)
@@ -78,6 +81,7 @@ instance.interceptors.response.use(
 
             if (error.response.status >= 400) {
                 console.log('Xử lý phân quyền hoặc lỗi dữ liệu ở đây...');
+                console.log('Dữ liệu lỗi chi tiết:', error.response);
             }
         } else if (error.request) {
             // Request đã gửi đi nhưng hoàn toàn KHÔNG nhận được phản hồi nào từ Server
@@ -116,6 +120,8 @@ authInstance.interceptors.response.use(
 
             if (error.response.status >= 400) {
                 console.log('Xử lý phân quyền hoặc lỗi dữ liệu ở đây...');
+                console.log('Dữ liệu lỗi chi tiết:', error.response);
+
             }
         } else if (error.request) {
             // Request đã gửi đi nhưng hoàn toàn KHÔNG nhận được phản hồi nào từ Server

@@ -67,5 +67,66 @@ export const itemStyle = StyleSheet.create({
     bookButtonText: { 
         color: '#fff', 
         fontWeight: 'bold' 
+    },
+    // Bổ sung các style cho Modal Sửa bài viết
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        padding: 20
+    },
+    modalContent: {
+        backgroundColor: '#fff',
+        borderRadius: 12,
+        padding: 20
+    },
+    modalTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginBottom: 12,
+        textAlign: 'center'
+    },
+    textArea: {
+        borderWidth: 1,
+        borderColor: '#ddd',
+        borderRadius: 8,
+        padding: 10,
+        height: 80,
+        textAlignVertical: 'top',
+        marginBottom: 10
+    },
+    pickImgBtn: {
+        padding: 10,
+        borderWidth: 1,
+        borderColor: '#007AFF',
+        borderRadius: 8,
+        alignItems: 'center',
+        borderStyle: 'dashed',
+        marginBottom: 10
+    },
+    previewThumb: {
+        width: '100%',
+        height: 100,
+        borderRadius: 8,
+        marginBottom: 10
+    },
+    modalBtn: {
+        flex: 1,
+        padding: 10,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginHorizontal: 5
+    },
+    serviceSelectItem: {
+        padding: 10,
+        borderWidth: 1,
+        borderColor: '#ddd',
+        borderRadius: 6,
+        marginBottom: 6,
+        backgroundColor: '#fafafa',
+    },
+    serviceSelectActive: {
+        borderColor: '#007AFF',
+        backgroundColor: '#eef6ff',
     }
 });
