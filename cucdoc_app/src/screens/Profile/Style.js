@@ -520,4 +520,240 @@ export const styles = StyleSheet.create({
     borderRadius: 10,
     marginBottom: 10,
   },
+
+  // =========================
+    // SCREEN CHROME (NAVIGATE & POPUP)
+    // =========================
+    chromeTopBarNavigate: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        paddingHorizontal: 16,
+        paddingTop: 10,
+        paddingBottom: 6,
+    },
+    chromeTopBarPopup: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        paddingHorizontal: 16,
+        paddingTop: 10,
+        paddingBottom: 6,
+    },
+    chromeIconButton: {
+        padding: 6,
+    },
+    chromeBottomFooter: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 18,
+        paddingVertical: 10,
+        borderTopWidth: 1,
+        borderTopColor: COLORS.border,
+        backgroundColor: COLORS.surface,
+    },
+    chromeBottomTitle: {
+        marginLeft: 8,
+        fontSize: 15,
+        fontWeight: '700',
+        color: COLORS.primary,
+    },
+
+    // =========================
+    // PROFILE SCREEN (HUB + POPUPS)
+    // =========================
+    profileScrollContent: {
+        paddingBottom: 24,
+    },
+    profileHeroSection: {
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingTop: 12,
+        paddingBottom: 18,
+        backgroundColor: COLORS.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.border,
+    },
+    avatarWrapper: {
+        position: 'relative',
+        marginBottom: 10,
+    },
+    profileAvatarImage: {
+        width: 92,
+        height: 92,
+        borderRadius: 46,
+        backgroundColor: COLORS.infoBg,
+    },
+    avatarChangeBadge: {
+        position: 'absolute',
+        right: 0,
+        bottom: 0,
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        backgroundColor: COLORS.primary,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    profileNameText: {
+        fontSize: 20,
+        fontWeight: '700',
+        color: COLORS.text,
+    },
+    profileSubText: {
+        fontSize: 13,
+        color: COLORS.subtle,
+        marginTop: 3,
+    },
+    profileBalanceText: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: COLORS.primary,
+        marginTop: 6,
+    },
+    statusSwitchRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: '100%',
+        marginTop: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 10,
+        backgroundColor: COLORS.infoBg,
+    },
+    statusSwitchLabel: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: COLORS.text,
+    },
+    profileMenuList: {
+        marginTop: 12,
+        backgroundColor: COLORS.surface,
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        borderColor: COLORS.border,
+    },
+    profileMenuRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 18,
+        paddingVertical: 15,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.border,
+    },
+    profileMenuRowLast: {
+        borderBottomWidth: 0,
+    },
+    profileMenuLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+    },
+    profileMenuLabel: {
+        marginLeft: 12,
+        fontSize: 15,
+        fontWeight: '600',
+        color: COLORS.text,
+    },
+    profileMenuLogoutText: {
+        marginLeft: 12,
+        fontSize: 15,
+        fontWeight: '700',
+        color: COLORS.danger,
+    },
+    popupScreenContainer: {
+        flex: 1,
+        backgroundColor: COLORS.surface,
+    },
+    popupBodyScroll: {
+        flex: 1,
+        paddingHorizontal: 18,
+        paddingTop: 8,
+    },
+    popupHeading: {
+        fontSize: 18,
+        fontWeight: '700',
+        color: COLORS.text,
+        marginBottom: 14,
+    },
+    popupInput: {
+        borderWidth: 1,
+        borderColor: COLORS.border,
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontSize: 15,
+        color: COLORS.text,
+        backgroundColor: COLORS.white,
+        marginBottom: 12,
+    },
+    popupMultilineInput: {
+        borderWidth: 1,
+        borderColor: COLORS.border,
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontSize: 15,
+        color: COLORS.text,
+        backgroundColor: COLORS.white,
+        minHeight: 84,
+        textAlignVertical: 'top',
+        marginBottom: 12,
+    },
+    popupSaveButton: {
+        backgroundColor: COLORS.primary,
+        paddingVertical: 13,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 6,
+        marginBottom: 20,
+    },
+    popupSaveButtonText: {
+        color: COLORS.white,
+        fontSize: 15,
+        fontWeight: '700',
+    },
+
+    appBtnBase: {
+        paddingVertical: 12,
+        paddingHorizontal: 16,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    appBtnPrimary: {
+        backgroundColor: COLORS.primary,
+    },
+    appBtnDanger: {
+        backgroundColor: COLORS.surface,
+        borderWidth: 1,
+        borderColor: COLORS.danger,
+    },
+    appBtnOutline: {
+        backgroundColor: COLORS.surface,
+        borderWidth: 1,
+        borderColor: COLORS.primary,
+    },
+    appBtnTextBase: {
+        fontSize: 15,
+        fontWeight: '700',
+    },
+    appBtnTextPrimary: {
+        color: COLORS.white,
+    },
+    appBtnTextDanger: {
+        color: COLORS.danger,
+    },
+    appBtnTextOutline: {
+        color: COLORS.primary,
+    },
+    inputFieldGroup: {
+        marginBottom: 4,
+    },
+    popupSaveSpacer: {
+        marginTop: 6,
+        marginBottom: 20,
+    },
 });
