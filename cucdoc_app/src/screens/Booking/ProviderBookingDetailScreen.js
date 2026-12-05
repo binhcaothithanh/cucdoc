@@ -1,24 +1,53 @@
 import React, { useEffect } from 'react';
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator, Linking, ScrollView } from 'react-native';
+import {
+    View,
+    Text,
+    TouchableOpacity,
+    Alert,
+    ActivityIndicator,
+    Linking,
+    ScrollView,
+} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import SafeAreaContainer from '../../components/common/SafeAreaContainer';
-import { fetchBookingDetail, updateBookingStatusThunk, providerConfirmPayment } from '../../store/slices/bookingSlice';
+import {
+    fetchBookingDetail,
+    updateBookingStatusThunk,
+    customerFinishBooking,
+    providerConfirmPayment,
+    cancelProviderBooking,
+} from '../../store/slices/bookingSlice';
+
+const money = (value) => `${Number(value || 0).toLocaleString('vi-VN')} VNĐ`;
 
 export default function ProviderBookingDetailScreen({ route, navigation }) {
-    const { bookingId } = route.params;
+    const { bookingId } = route.params || {};
     const dispatch = useDispatch();
-    
-    // Lấy dữ liệu và trạng thái từ Redux store
-    const { currentBooking, isLoading, actionLoading } = useSelector((state) => state.booking);
+    const { currentBooking, isLoading, actionLoading } = useSelector(
+        (state) => state.booking
+    );
+
+    const loadDetail = () => {
+        if (bookingId) dispatch(fetchBookingDetail(bookingId));
+    };
 
     useEffect(() => {
-        dispatch(fetchBookingDetail(bookingId));
+        loadDetail();
     }, [bookingId]);
 
-    // Gọi điện trực tiếp cho khách
+    const runAction = async (action, successMessage) => {
+        const result = await dispatch(action);
+        if (result.meta.requestStatus === 'fulfilled') {
+            Alert.alert('Thành công', successMessage);
+            loadDetail();
+            return;
+        }
+        Alert.alert('Không thể thực hiện', result.payload || 'Vui lòng thử lại.');
+    };
+
     const handleCallCustomer = (phone) => {
         if (!phone) {
-            Alert.alert('Thông báo', 'Khách hàng chưa cập nhật số điện thoại.');
+            Alert.alert('Thông báo', 'Khách hàng chưa cung cấp số điện thoại.');
             return;
         }
         Linking.openURL(`tel:${phone}`).catch(() => {
@@ -26,31 +55,64 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
         });
     };
 
-    // Provider bấm Accept
-    const handleAccept = async () => {
-        const result = await dispatch(updateBookingStatusThunk({ booking_id: bookingId, status: 'confirmed' }));
+    const handleAccept = () => runAction(
+        updateBookingStatusThunk({ booking_id: bookingId, status: 'accepted' }),
+        'Bạn đã chấp nhận yêu cầu. Khi bắt đầu làm dịch vụ, hãy bấm Bắt đầu.'
+    );
 
-        if (updateBookingStatusThunk.fulfilled.match(result)) {
-            Alert.alert('Thành công', 'Đã nhận phiên làm việc! Trạng thái của bạn chuyển sang Bận.');
-            dispatch(fetchBookingDetail(bookingId));
-        } else {
-            Alert.alert('Lỗi', result.payload || 'Thao tác thất bại.');
-        }
+    const handleStart = () => runAction(
+        updateBookingStatusThunk({ booking_id: bookingId, status: 'in_progress' }),
+        'Đã bắt đầu thực hiện dịch vụ.'
+    );
+
+    const handleReject = () => {
+        Alert.alert('Từ chối yêu cầu', 'Bạn có chắc chắn không nhận yêu cầu này?', [
+            { text: 'Không', style: 'cancel' },
+            {
+                text: 'Từ chối',
+                style: 'destructive',
+                onPress: () => runAction(
+                    updateBookingStatusThunk({ booking_id: bookingId, status: 'rejected' }),
+                    'Đã từ chối yêu cầu.'
+                ),
+            },
+        ]);
     };
 
-    // Provider xác nhận nhận tiền (Đóng phiên)
+    const handleCancel = () => {
+        Alert.alert('Hủy yêu cầu', 'Bạn có chắc chắn muốn hủy đơn này?', [
+            { text: 'Không', style: 'cancel' },
+            {
+                text: 'Hủy đơn',
+                style: 'destructive',
+                onPress: () => runAction(
+                    cancelProviderBooking({
+                        booking_id: bookingId,
+                        reason_code: 'provider_request',
+                    }),
+                    'Đã hủy đơn.'
+                ),
+            },
+        ]);
+    };
+
+    const handleComplete = () => runAction(
+        customerFinishBooking(bookingId),
+        'Đã hoàn thành công việc. Provider đã trở lại trạng thái sẵn sàng; Customer có thể thanh toán.'
+    );
+
     const handleConfirmPayment = async () => {
         const result = await dispatch(providerConfirmPayment(bookingId));
-
         if (providerConfirmPayment.fulfilled.match(result)) {
-            Alert.alert('Hoàn tất', 'Đã xác nhận thanh toán thành công!');
-            navigation.goBack();
+            Alert.alert('Hoàn tất', 'Đã xác nhận nhận thanh toán. Đơn đã hoàn tất.', [
+                { text: 'OK', onPress: () => navigation.goBack() },
+            ]);
         } else {
-            Alert.alert('Lỗi', result.payload || 'Thao tác thất bại.');
+            Alert.alert('Không thể xác nhận', result.payload || 'Vui lòng thử lại.');
         }
     };
 
-    if (isLoading && !currentBooking) {
+    if (isLoading && (!currentBooking || String(currentBooking.id) !== String(bookingId))) {
         return (
             <SafeAreaContainer style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
                 <ActivityIndicator size="large" color="#007AFF" />
@@ -58,80 +120,140 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
         );
     }
 
-    if (!currentBooking) {
+    if (!currentBooking || String(currentBooking.id) !== String(bookingId)) {
         return (
             <SafeAreaContainer style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                <Text>Không tìm thấy thông tin đơn.</Text>
+                <Text>{'Không tìm thấy thông tin đơn.'}</Text>
             </SafeAreaContainer>
         );
     }
 
+    const booking = currentBooking;
+
     return (
         <SafeAreaContainer style={{ flex: 1, backgroundColor: '#f8f9fa' }}>
-            <ScrollView contentContainerStyle={{ padding: 16 }}>
-                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#007AFF', marginBottom: 15 }}>Chi tiết Phiên Làm Việc</Text>
+            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#007AFF', marginBottom: 15 }}>
+                    Chi tiết yêu cầu #{booking.id}
+                </Text>
 
-                {/* Thông tin dịch vụ */}
                 <View style={{ backgroundColor: '#fff', padding: 15, borderRadius: 8, marginBottom: 15 }}>
-                    <Text style={{ fontSize: 16, fontWeight: 'bold' }}>Dịch vụ: {currentBooking.service_title}</Text>
-                    <Text style={{ fontSize: 16, color: '#e63946', fontWeight: 'bold', marginTop: 5 }}>
-                        Thanh toán: {Number(currentBooking.total_price).toLocaleString()} VNĐ
+                    <Text style={{ fontSize: 17, fontWeight: 'bold' }}>
+                        {booking.service_title || 'Dịch vụ'}
                     </Text>
-                    <Text style={{ color: '#666', marginTop: 5, textTransform: 'capitalize' }}>
-                        Trạng thái hiện tại: <Text style={{ fontWeight: 'bold', color: '#007AFF' }}>{currentBooking.status}</Text>
+                    <Text style={{ fontSize: 16, color: '#e63946', fontWeight: 'bold', marginTop: 6 }}>
+                        Giá đã chốt: {money(booking.total_price)}
                     </Text>
+                    <Text style={{ color: '#007AFF', marginTop: 7, fontWeight: 'bold' }}>
+                        Trạng thái: {booking.status}
+                    </Text>
+                    {!!booking.note && (
+                        <Text style={{ color: '#555', marginTop: 8 }}>
+                            Ghi chú: {booking.note}
+                        </Text>
+                    )}
                 </View>
 
-                {/* Thông tin khách hàng */}
-                <View style={{ backgroundColor: '#fff', padding: 15, borderRadius: 8, marginBottom: 20 }}>
-                    <Text style={{ fontSize: 15, fontWeight: 'bold', marginBottom: 10, color: '#333' }}>Thông tin Khách hàng</Text>
-                    <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#000' }}>{currentBooking.customer_name || 'Khách lẻ'}</Text>
-                    <Text style={{ color: '#555', marginTop: 3 }}>SĐT: {currentBooking.customer_phone || 'Chưa cung cấp'}</Text>
-
-                    {/* Nút xem Profile khách hàng (Chứa số sao đánh giá sau này) */}
-                    <TouchableOpacity 
-                        style={{ backgroundColor: '#e9ecef', padding: 10, borderRadius: 6, alignItems: 'center', marginTop: 10 }}
-                        onPress={() => {
-                            Alert.alert('Tính năng đang phát triển', 'Sẽ hiển thị số sao và lịch sử đánh giá của khách hàng ở đây.');
-                        }}
-                    >
-                        <Text style={{ color: '#495057', fontWeight: 'bold', fontSize: 13 }}>⭐ Xem Profile & Lịch sử đánh giá của khách</Text>
-                    </TouchableOpacity>
-
-                    {/* Nút Gọi ngay */}
-                    {currentBooking.status === 'confirmed' && (
-                        <TouchableOpacity 
-                            style={{ backgroundColor: '#007AFF', padding: 12, borderRadius: 6, alignItems: 'center', marginTop: 12 }}
-                            onPress={() => handleCallCustomer(currentBooking.customer_phone)}
+                <View style={{ backgroundColor: '#fff', padding: 15, borderRadius: 8, marginBottom: 18 }}>
+                    <Text style={{ fontSize: 15, fontWeight: 'bold', marginBottom: 8 }}>
+                        Thông tin Customer
+                    </Text>
+                    <Text style={{ fontWeight: '600', color: '#222' }}>
+                        {booking.customer_name || 'Customer'}
+                    </Text>
+                    <Text style={{ color: '#555', marginTop: 4 }}>
+                        {booking.customer_phone || 'Chưa cung cấp số điện thoại'}
+                    </Text>
+                    {['accepted', 'in_progress'].includes(booking.status) && (
+                        <TouchableOpacity
+                            style={{ backgroundColor: '#007AFF', padding: 12, borderRadius: 7, marginTop: 12, alignItems: 'center' }}
+                            onPress={() => handleCallCustomer(booking.customer_phone)}
                         >
-                            <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 15 }}>📞 Gọi {currentBooking.customer_phone}</Text>
+                            <Text style={{ color: '#fff', fontWeight: 'bold' }}>Gọi Customer</Text>
                         </TouchableOpacity>
                     )}
                 </View>
 
-                {/* Khu vực hành động (Action Buttons) */}
-                {currentBooking.status === 'pending' && (
+                {booking.status === 'pending' && (
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <TouchableOpacity
+                            style={{ flex: 1, backgroundColor: '#28a745', padding: 14, borderRadius: 8, alignItems: 'center' }}
+                            onPress={handleAccept}
+                            disabled={actionLoading}
+                        >
+                            {actionLoading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: 'bold' }}>Chấp nhận</Text>}
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={{ flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: '#dc3545', padding: 14, borderRadius: 8, alignItems: 'center' }}
+                            onPress={handleReject}
+                            disabled={actionLoading}
+                        >
+                            <Text style={{ color: '#dc3545', fontWeight: 'bold' }}>Từ chối</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
+
+                {booking.status === 'accepted' && (
                     <TouchableOpacity
-                        style={{ backgroundColor: '#28a745', padding: 15, borderRadius: 8, alignItems: 'center' }}
-                        onPress={handleAccept}
+                        style={{ backgroundColor: '#007AFF', padding: 14, borderRadius: 8, alignItems: 'center' }}
+                        onPress={handleStart}
                         disabled={actionLoading}
                     >
-                        {actionLoading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 16 }}>Chấp nhận phiên làm việc</Text>}
+                        {actionLoading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: 'bold' }}>Bắt đầu thực hiện dịch vụ</Text>}
                     </TouchableOpacity>
                 )}
 
-                {currentBooking.status === 'customer_finished' && (
-                    <View style={{ backgroundColor: '#fff3cd', padding: 15, borderRadius: 8 }}>
-                        <Text style={{ color: '#856404', fontWeight: 'bold', marginBottom: 10, textAlign: 'center' }}>
-                            ⚠ Khách đã báo hoàn thành! Hãy kiểm tra tiền mặt hoặc tài khoản.
+                {booking.status === 'in_progress' && (
+                    <TouchableOpacity
+                        style={{ backgroundColor: '#28a745', padding: 14, borderRadius: 8, alignItems: 'center' }}
+                        onPress={handleComplete}
+                        disabled={actionLoading}
+                    >
+                        {actionLoading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: 'bold' }}>Hoàn thành công việc</Text>}
+                    </TouchableOpacity>
+                )}
+
+                {['accepted', 'in_progress'].includes(booking.status) && (
+                    <TouchableOpacity
+                        style={{ borderWidth: 1, borderColor: '#dc3545', padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 12 }}
+                        onPress={handleCancel}
+                        disabled={actionLoading}
+                    >
+                        <Text style={{ color: '#dc3545', fontWeight: 'bold' }}>Hủy đơn (cần lý do)</Text>
+                    </TouchableOpacity>
+                )}
+
+                {booking.status === 'awaiting_payment' && (
+                    <View style={{ backgroundColor: '#fff3cd', padding: 14, borderRadius: 8 }}>
+                        <Text style={{ color: '#856404', fontWeight: '600', textAlign: 'center' }}>
+                            Đã hoàn thành công việc. Đang chờ Customer gửi thông tin thanh toán.
                         </Text>
+                    </View>
+                )}
+
+                {booking.status === 'payment_submitted' && (
+                    <View style={{ backgroundColor: '#fff', padding: 15, borderRadius: 8 }}>
+                        <Text style={{ fontWeight: 'bold', color: '#333', marginBottom: 6 }}>
+                            Customer đã gửi thanh toán
+                        </Text>
+                        <Text>Phương thức: {booking.payment_method === 'bank_transfer' ? 'Chuyển khoản' : 'Tiền mặt'}</Text>
+                        <Text>Số tiền khai báo: {money(booking.actual_amount)}</Text>
+                        {!!booking.payment_note && <Text>Ghi chú: {booking.payment_note}</Text>}
                         <TouchableOpacity
-                            style={{ backgroundColor: '#28a745', padding: 12, borderRadius: 6, alignItems: 'center' }}
+                            style={{ backgroundColor: '#28a745', padding: 13, borderRadius: 8, alignItems: 'center', marginTop: 14 }}
                             onPress={handleConfirmPayment}
                             disabled={actionLoading}
                         >
-                            {actionLoading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: 'bold' }}>Xác nhận đã nhận tiền (Đóng phiên)</Text>}
+                            {actionLoading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: 'bold' }}>Xác nhận đã nhận tiền</Text>}
                         </TouchableOpacity>
+                    </View>
+                )}
+
+                {booking.status === 'payment_disputed' && (
+                    <View style={{ backgroundColor: '#fdecea', padding: 14, borderRadius: 8 }}>
+                        <Text style={{ color: '#b42318', fontWeight: '600' }}>
+                            Thanh toán đang có tranh chấp. Chờ bộ phận hỗ trợ xem xét.
+                        </Text>
                     </View>
                 )}
             </ScrollView>

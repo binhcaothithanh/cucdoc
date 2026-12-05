@@ -11,13 +11,11 @@ const Stack = createNativeStackNavigator();
 
 export default function AppNavigation() {
     const token = useSelector((state) => state.auth.token);
-    const userInfo = useSelector((state) => state.auth.userInfo);
-    const isBanned = userInfo?.status === 'ban';
 
     return (
         <NavigationContainer>
             <Stack.Navigator screenOptions={{ headerShown: false }}>
-                {token == null || isBanned ? (
+                {token == null ? (
                     <>
                         <Stack.Screen name="Login" component={LoginScreen} />
                         <Stack.Screen name="Register" component={RegisterScreen} />

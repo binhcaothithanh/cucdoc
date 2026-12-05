@@ -17,13 +17,18 @@ export default function RegisterScreen({ navigation }) {
     const [role, setRole] = useState('customer');
 
     const handleRegister = async () => {
-        if (!phone || !password) {
+        if (!phone.trim() || !password) {
             Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ số điện thoại và mật khẩu.');
             return;
         }
 
+        if (password.length < 8) {
+            Alert.alert('Mật khẩu chưa hợp lệ', 'Mật khẩu phải có ít nhất 8 ký tự.');
+            return;
+        }
+
         const resultAction = await dispatch(registerUser({
-            phone,
+            phone: phone.trim(),
             password,
             full_name: fullName,
             role

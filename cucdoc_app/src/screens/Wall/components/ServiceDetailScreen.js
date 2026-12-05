@@ -65,8 +65,8 @@
 //                     : null
 //             );
 
-//     // const rawImage = displayService?.images || displayService?.image;
-//     const imageUri = getServiceImageUrl(displayService?.images);
+//     // const rawImage = displayService?.image || displayService?.image;
+//     const imageUri = getServiceImageUrl(displayService?.image);
 
 //     const formatPrice = (price) => {
 //         const num = Number(price);
@@ -284,7 +284,7 @@ export default function ServiceDetailScreen({ route, navigation }) {
             >
                 {/* Ảnh dịch vụ */}
                 <AppImage
-                    imagePath={displayService?.images}
+                    imagePath={displayService?.image}
                     type="service"
                     style={styles.bannerImage}
                 />

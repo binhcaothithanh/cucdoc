@@ -18,7 +18,7 @@
 // //     useFocusEffect(
 // //         useCallback(() => {
 // //             dispatch(fetchProviderBookings(filterStatus));
-// //         }, [filterStatus])
+// //         }, [dispatch, filterStatus])
 // //     );
 
 // //     // Hàm kéo để làm mới (Pull-to-refresh)
@@ -151,7 +151,7 @@
 //     useFocusEffect(
 //         useCallback(() => {
 //             dispatch(fetchProviderBookings(filterStatus));
-//         }, [filterStatus])
+//         }, [dispatch, filterStatus])
 //     );
 
 //     const handleRefresh = async () => {
@@ -206,7 +206,7 @@
                 
 //                 {/* Bộ lọc trạng thái */}
 //                 <View style={{ flexDirection: 'row', marginBottom: 15 }}>
-//                     {['pending', 'confirmed', 'customer_finished', 'completed'].map((st) => (
+//                     {['pending', 'accepted', 'in_progress', 'awaiting_payment', 'payment_submitted', 'payment_disputed', 'completed', 'rejected', 'cancelled'].map((st) => (
 //                         <TouchableOpacity
 //                             key={st}
 //                             style={{ 
@@ -311,7 +311,7 @@
 
 
 import React, { useState, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, ScrollView } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 import SafeAreaContainer from '../../components/common/SafeAreaContainer';
@@ -327,7 +327,7 @@ export default function ProviderBookingsScreen({ navigation }) {
     useFocusEffect(
         useCallback(() => {
             dispatch(fetchProviderBookings(filterStatus));
-        }, [filterStatus])
+        }, [dispatch, filterStatus])
     );
 
     const handleRefresh = async () => {
@@ -342,26 +342,32 @@ export default function ProviderBookingsScreen({ navigation }) {
                 <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 12 }}>Quản lý Phiên Làm Việc</Text>
                 
                 {/* Bộ lọc trạng thái */}
-                <View style={{ flexDirection: 'row', marginBottom: 15 }}>
-                    {['pending', 'confirmed', 'customer_finished', 'completed'].map((st) => (
-                        <TouchableOpacity
-                            key={st}
-                            style={{ 
-                                flex: 1, 
-                                padding: 6, 
-                                backgroundColor: filterStatus === st ? '#007AFF' : '#e0e0e0', 
-                                alignItems: 'center', 
-                                borderRadius: 4, 
-                                marginHorizontal: 2 
-                            }}
-                            onPress={() => setFilterStatus(st)}
-                        >
-                            <Text style={{ color: filterStatus === st ? '#fff' : '#333', fontSize: 11, fontWeight: 'bold', textTransform: 'capitalize' }} numberOfLines={1}>
-                                {st === 'customer_finished' ? 'Chờ thu tiền' : st}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={{ marginBottom: 15, flexGrow: 0 }}
+                >
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                        {['pending', 'accepted', 'in_progress', 'awaiting_payment', 'payment_submitted', 'payment_disputed', 'completed', 'rejected', 'cancelled'].map((st) => (
+                            <TouchableOpacity
+                                key={st}
+                                style={{
+                                    minWidth: 88,
+                                    paddingVertical: 8,
+                                    paddingHorizontal: 10,
+                                    backgroundColor: filterStatus === st ? '#007AFF' : '#e0e0e0',
+                                    alignItems: 'center',
+                                    borderRadius: 6,
+                                }}
+                                onPress={() => setFilterStatus(st)}
+                            >
+                                <Text style={{ color: filterStatus === st ? '#fff' : '#333', fontSize: 11, fontWeight: 'bold' }} numberOfLines={1}>
+                                    {({ pending: 'Chờ duyệt', accepted: 'Đã nhận', in_progress: 'Đang làm', awaiting_payment: 'Chờ khách trả', payment_submitted: 'Chờ xác nhận tiền', payment_disputed: 'Tranh chấp', completed: 'Hoàn tất', rejected: 'Đã từ chối', cancelled: 'Đã hủy' }[st] || st)}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                </ScrollView>
 
                 {/* Danh sách rút gọn */}
                 {isLoading && !isRefreshing ? (

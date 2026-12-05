@@ -84,6 +84,13 @@ function ProfileStackNavigator() {
                 name="ProviderBookingDetail"
                 component={ProviderBookingDetailScreen}
             />
+            <Stack.Screen
+                name="PublicProfile"
+                component={PublicProfileScreen}
+            />
+            <Stack.Screen name="PostDetail" component={PostDetail} />
+            <Stack.Screen name="ServiceDetail" component={ServiceDetail} />
+            <Stack.Screen name="BookingScreen" component={BookingScreen} />
         </Stack.Navigator>
     );
 }

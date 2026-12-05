@@ -161,7 +161,6 @@ export const fetchWallFeed = createAsyncThunk(
                 `/api/wall/feed?page=${page}`
             );
 
-            console.log(`[wall] fetchWallFeed page=${page}`, res);
 
             if (res.status) {
                 const data = Array.isArray(res.data)
@@ -175,11 +174,6 @@ export const fetchWallFeed = createAsyncThunk(
                 res.data?.message || 'Unable to load wall feed'
             );
         } catch (error) {
-            console.error(
-                `[wall] fetchWallFeed page=${page} error:`,
-                error
-            );
-
             return rejectWithValue(
                 error.response?.data?.message ||
                 error.message ||
@@ -331,6 +325,7 @@ const wallSlice = createSlice({
     extraReducers: (builder) => {
         builder
             // Public profile
+            .addCase('auth/logoutUser/fulfilled', () => initialState)
             .addCase(fetchPublicProfile.pending, (state) => {
                 state.profileLoading = true;
                 state.profileError = null;
@@ -373,10 +368,6 @@ const wallSlice = createSlice({
                 } else {
                     // Ignore unexpected or out-of-order responses.
                     if (page !== state.page + 1) {
-                        console.warn(
-                            `[wall] Ignoring unexpected page response: ` +
-                            `received=${page}, current=${state.page}`
-                        );
                         return;
                     }
 

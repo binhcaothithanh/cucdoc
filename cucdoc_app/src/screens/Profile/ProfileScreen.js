@@ -6,21 +6,18 @@ import { useSelector, useDispatch } from 'react-redux';
 import CustomPicker from '../../components/common/CustomPicker';
 import SafeAreaContainer from '../../components/common/SafeAreaContainer';
 import { styles as Styles } from './Style';
-import { fetchServices } from '../../store/slices/profileSlice';
-import { updateProviderStatus } from '../../store/slices/authSlice';
+import { updateProviderStatus, logoutUser } from '../../store/slices/authSlice';
 import UserServiceListSmall from './components/UserServiceListSmall';
 import UserPostList from './components/UserPostList';
-// import ProviderBookingsScreen from '../Booking/ProviderBookingsScreen';
-
+import CustomButton from '../../components/common/CustomButton';
 export default function ProfileScreen({ navigation }) {
     const dispatch = useDispatch();
     const userInfo = useSelector((state) => state.auth.userInfo);
-    const services = useSelector((state) => state.profile.services || []);
 
     const [availability, setAvailability] = useState(
-        userInfo?.status || 'active'
+        userInfo?.status || 'available'
     );
-    const [activeTab, setActiveTab] = useState(3);
+    const [activeTab, setActiveTab] = useState(2);
 
     useEffect(() => {
         if (userInfo?.status) {
@@ -28,33 +25,18 @@ export default function ProfileScreen({ navigation }) {
         }
     }, [userInfo?.status]);
 
-    useEffect(() => {
-        if (userInfo?.role === 'provider' && userInfo?.id && services.length === 0) {
-            dispatch(fetchServices(userInfo.id));
-        }
-    }, [dispatch, userInfo?.id, userInfo?.role, services.length]);
-
-    const isBanned = userInfo?.status === 'ban';
-    const isBusy = userInfo?.status === 'busy';
+    const isBanned = userInfo?.status === 'banned';
 
     const availabilityOptions = [
-        { label: '🟢 Hoạt động (Sẵn sàng nhận lịch)', value: 'active' },
-        { label: '🔴 Ngoại tuyến (Tạm nghỉ)', value: 'offline' },
+        { label: '🟢 Sẵn sàng nhận yêu cầu', value: 'available' },
+        { label: '🟡 Tạm bận', value: 'busy' },
     ];
 
     const handleStatusChange = async (newStatus) => {
         if (isBanned) {
             Alert.alert(
                 'Thông báo',
-                'Tài khoản của bạn đang bị cấm bởi quản trị viên.'
-            );
-            return;
-        }
-
-        if (isBusy) {
-            Alert.alert(
-                'Thông báo',
-                'Bạn đang có lịch dịch vụ cần xử lý. Hệ thống tự khóa trạng thái này.'
+                'Tài khoản của bạn đang bị hạn chế bởi quản trị viên.'
             );
             return;
         }
@@ -93,7 +75,7 @@ export default function ProfileScreen({ navigation }) {
             </Text>
         </TouchableOpacity>
     );
-
+    console.log('ProfileScreen render, userInfo:', userInfo);
     return (
         <SafeAreaContainer style={Styles.safeAreaContainer}>
             {/* <ScrollView
@@ -104,8 +86,21 @@ export default function ProfileScreen({ navigation }) {
 
 
             <View style={Styles.sectionCard}>
-                <Text style={Styles.sectionTitle}>Thông tin tài khoản</Text>
+                <View style={Styles.accountRow}>
+                    <Text style={Styles.accountLabel}>Chủ tk</Text>
+                    <Text style={Styles.accountValue}>
+                        {userInfo?.full_name}
+                    </Text>
 
+                </View>
+                {/* <View style={Styles.logoutButton}> */}
+                    <CustomButton
+                        title="Đăng xuất"
+                        onPress={() => dispatch(logoutUser())}
+                        isLoading={false}
+                        type="secondary"
+                    />
+                {/* </View> */}
                 <View style={Styles.accountRow}>
                     <Text style={Styles.accountLabel}>Số điện thoại</Text>
                     <Text style={Styles.accountValue}>
@@ -114,7 +109,7 @@ export default function ProfileScreen({ navigation }) {
                 </View>
 
                 <View style={Styles.accountRow}>
-                    <Text style={Styles.accountLabel}>Mã tài khoản</Text>
+                    <Text style={Styles.accountLabel}>ID</Text>
                     <Text style={Styles.accountValue}>
                         {userInfo?.id ? `#${userInfo.id}` : '—'}
                     </Text>
@@ -133,7 +128,7 @@ export default function ProfileScreen({ navigation }) {
             {isBanned && (
                 <View style={Styles.bannedCard}>
                     <Text style={Styles.bannedText}>
-                        ⛔ Tài khoản đã bị khóa. Bạn không thể nhận lịch dịch vụ mới.
+                        ⛔ Tài khoản đang bị hạn chế. Bạn không thể nhận yêu cầu dịch vụ mới.
                     </Text>
                 </View>
             )}
@@ -144,42 +139,28 @@ export default function ProfileScreen({ navigation }) {
                         Trạng thái phục vụ
                     </Text>
 
-                    {isBusy ? (
-                        <View style={Styles.busyCard}>
-                            <Text style={Styles.busyTitle}>
-                                🟡 Đang bận
-                            </Text>
-                            <Text style={Styles.busyDescription}>
-                                Hệ thống tự động khóa trạng thái vì bạn đang có lịch dịch vụ
-                                cần xử lý. Trạng thái sẽ được mở lại theo quy tắc của hệ thống.
-                            </Text>
-                        </View>
-                    ) : (
-                        <>
-                            <CustomPicker
-                                style={Styles.statusPicker}
-                                styleValue={Styles.statusPickerValue}
-                                //   label="Chọn trạng thái"
-                                value={availability}
-                                options={availabilityOptions}
-                                onSelect={handleStatusChange}
-                            />
-                            <Text style={Styles.statusHint}>
-                                Hoạt động: sẵn sàng nhận lịch. Ngoại tuyến: tạm ngưng nhận lịch.
-                            </Text>
-                        </>
-                    )}
+                    <CustomPicker
+                        style={Styles.statusPicker}
+                        styleValue={Styles.statusPickerValue}
+                        value={availability}
+                        options={availabilityOptions}
+                        onSelect={handleStatusChange}
+                    />
+                    <Text style={Styles.statusHint}>
+                        Bạn có thể tự chuyển giữa Sẵn sàng và Tạm bận. Nếu đang có đơn
+                        accepted hoặc in_progress, máy chủ sẽ từ chối thay đổi trạng thái.
+                    </Text>
                 </View>
             )}
 
             <View style={Styles.tabBar}>
-                {renderTab(1, 'Bài viết')}
+                {userInfo?.role === 'provider' && renderTab(1, 'Bài viết')}
                 {renderTab(2, 'Lịch đặt')}
-                {renderTab(3, 'Dịch vụ')}
+                {userInfo?.role === 'provider' && renderTab(3, 'Dịch vụ')}
             </View>
 
             <View style={Styles.tabContent}>
-                {activeTab === 1 && (
+                {activeTab === 1 && userInfo?.role === 'provider' && (
                     <View style={Styles.tabContentInner}>
                         <UserPostList navigation={navigation} />
                     </View>
@@ -187,11 +168,29 @@ export default function ProfileScreen({ navigation }) {
 
                 {activeTab === 2 && (
                     <View style={Styles.bookingsContainer}>
-                        {/* <ProviderBookingsScreen navigation={navigation} /> */}
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate(
+                                userInfo?.role === 'provider'
+                                    ? 'ProviderBookings'
+                                    : 'CustomerBookings'
+                            )}
+                            style={{
+                                backgroundColor: '#007AFF',
+                                padding: 13,
+                                borderRadius: 8,
+                                alignItems: 'center',
+                            }}
+                        >
+                            <Text style={{ color: '#fff', fontWeight: 'bold' }}>
+                                {userInfo?.role === 'provider'
+                                    ? 'Quản lý yêu cầu dịch vụ'
+                                    : 'Xem đơn dịch vụ của tôi'}
+                            </Text>
+                        </TouchableOpacity>
                     </View>
                 )}
 
-                {activeTab === 3 && (
+                {activeTab === 3 && userInfo?.role === 'provider' && (
                     <View style={Styles.tabContentInner}>
                         <UserServiceListSmall navigation={navigation} isTab />
                     </View>

@@ -26,6 +26,8 @@ export const styles = StyleSheet.create({
     scrollContent: {
         padding: 16,
         paddingBottom: 30,
+        // flex: 1,
+        // justifyContent: 'flex-start',
     },
 
     // =========================
@@ -158,14 +160,15 @@ export const styles = StyleSheet.create({
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
-        marginBottom: 20,
+        alignContent: 'flex-start',
+        alignItems: 'flex-start',
     },
 
     menuItem: {
         backgroundColor: COLORS.surface,
         width: '31%',
-        aspectRatio: 1,
-        borderRadius: 16,
+        aspectRatio: 1.5,
+        borderRadius: 10,
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: 15,
@@ -175,7 +178,7 @@ export const styles = StyleSheet.create({
             width: 0,
             height: 2,
         },
-        shadowOpacity: 0.05,
+        shadowOpacity: 0.45,
         shadowRadius: 4,
         elevation: 2,
     },
@@ -223,7 +226,7 @@ export const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: 'bold',
         color: COLORS.primary,
-        marginBottom: 12,
+        marginBottom: 5,
     },
 
     newsRow: {
@@ -233,7 +236,7 @@ export const styles = StyleSheet.create({
 
     newsCard: {
         backgroundColor: COLORS.primary,
-        width: '48%',
+        width: '100%',
         padding: 16,
         borderRadius: 16,
         minHeight: 90,

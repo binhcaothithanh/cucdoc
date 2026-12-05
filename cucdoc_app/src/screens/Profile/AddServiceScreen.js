@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,8 +9,6 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
-// import { Image } from 'expo-image';
-// import * as ImagePicker from 'expo-image-picker';
 import AppImage from '../../components/common/AppImage';
 import useAppImagePicker from '../../hooks/useAppImagePicker';
 
@@ -27,55 +25,16 @@ export default function AddServiceScreen({ navigation }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
-  // const [imageUri, setImageUri] = useState(null);
   const {
     imageUri: postImage,
     setImageUri: setPostImage,
     pickImage,
-    clearImage,
     isPicking,
   } = useAppImagePicker({
     allowsEditing: false,
     quality: 0.9,
     selectionLimit: 1,
   });
-
-  // useEffect(() => {
-  //   ImagePicker.requestMediaLibraryPermissionsAsync();
-  // }, []);
-
-  const handlePickImage = async () => {
-    try {
-      const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-      if (!permission.granted) {
-        Alert.alert(
-          'Quyền truy cập',
-          'Ứng dụng cần quyền truy cập thư viện ảnh để tiếp tục.'
-        );
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: false,
-        quality: 0.9,
-        selectionLimit: 1,
-        preferredAssetRepresentationMode:
-          ImagePicker.UIImagePickerPreferredAssetRepresentationMode
-            .Compatible,
-        presentationStyle:
-          ImagePicker.UIImagePickerPresentationStyle.CURRENT_CONTEXT,
-      });
-
-      if (!result.canceled && result.assets?.length > 0) {
-        setImageUri(result.assets[0].uri);
-      }
-    } catch (error) {
-      Alert.alert('Lỗi', 'Không thể mở thư viện ảnh.');
-    }
-  };
 
   const handleSaveNewService = async () => {
     if (!title.trim() || !price.trim()) {
@@ -155,7 +114,7 @@ export default function AddServiceScreen({ navigation }) {
           </Text>
 
           <Text style={Styles.addServiceFieldLabel}>
-            Tên dịch vụ *
+            Tên dịch vụ <Text style={Styles.requiredField}>*</Text>
           </Text>
           <TextInput
             style={Styles.addServiceInput}
@@ -167,7 +126,7 @@ export default function AddServiceScreen({ navigation }) {
           />
 
           <Text style={Styles.addServiceFieldLabel}>
-            Giá dịch vụ (VNĐ) *
+            Giá dịch vụ (VNĐ) <Text style={Styles.requiredField}>*</Text>
           </Text>
           <TextInput
             style={Styles.addServiceInput}
@@ -193,39 +152,35 @@ export default function AddServiceScreen({ navigation }) {
             onChangeText={setDescription}
             textAlignVertical="top"
           />
-          {/* </View>
-
-        <View style={Styles.editServiceCard}> */}
-          <Text style={Styles.addServiceFieldLabel}>
-            Hình ảnh dịch vụ
-          </Text>
-
-
-
-          <TouchableOpacity
-            style={Styles.pickImgBtn}
-            onPress={pickImage}
-            disabled={isPicking}
-          >
-            {isPicking ? (
-              <ActivityIndicator color="#007AFF" />
-            ) : (
-              <View>
-                {postImage && (
-                  <AppImage
-                    imagePath={postImage}
-                    type="post"
-                    style={Styles.previewThumb}
-                  />
-                )}
-                <Text style={{ color: '#007AFF' }}>
-                  {postImage
-                    ? '🖼️ Đã chọn ảnh (Nhấn để đổi)'
-                    : '+ Thêm hình ảnh minh họa'}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
+          <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 5}}>
+            <Text style={Styles.addServiceFieldLabel}>
+              Hình dịch vụ:
+            </Text>
+            <TouchableOpacity
+              style={Styles.pickImgBtn}
+              onPress={pickImage}
+              disabled={isPicking}
+            >
+              {isPicking ? (
+                <ActivityIndicator color="#007AFF" />
+              ) : (
+                <View>
+                  {postImage && (
+                    <AppImage
+                      imagePath={postImage}
+                      type="service"
+                      style={Styles.previewThumb}
+                    />
+                  )}
+                  <Text style={Styles.pickImgBtnText}>
+                    {postImage
+                      ? '🖼️ Đã chọn ảnh (Nhấn để đổi)'
+                      : '+Thêm hình ảnh minh họa'}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         <TouchableOpacity

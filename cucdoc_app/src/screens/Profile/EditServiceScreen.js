@@ -2,7 +2,7 @@
 
 // import React, { useState, useEffect } from 'react';
 // import { View, Text, Alert, Switch, TouchableOpacity, StyleSheet } from 'react-native';
-// import { Image } from 'expo-image';
+// import AppImage from '../../components/common/AppImage';
 // import * as ImagePicker from 'expo-image-picker';
 // import { useDispatch, useSelector } from 'react-redux';
 // import CustomInput from '../../components/common/CustomInput';
@@ -15,6 +15,7 @@
 //     const { service, userInfo } = route.params || {};
 //     const dispatch = useDispatch();
 //     const { isLoading } = useSelector((state) => state.profile);
+    // const currentUser = useSelector((state) => state.auth.userInfo);
 
 //     const isEditing = !!service;
 
@@ -133,7 +134,7 @@
 //         if (selectedImage) {
 //             return { uri: selectedImage };
 //         }
-//         if (service?.images) {
+//         if (service?.image) {
 //             // Kiểm tra xem chuỗi ảnh đã chứa http hay chưa để tránh lặp domain
 //             const imageBaseUrl = process.env.EXPO_PUBLIC_IMAGE_SERVICE_URL;
 //             const imgUri = service.images.startsWith('http')
@@ -164,7 +165,7 @@
 //                     <Text style={{ fontSize: 14, fontWeight: '600', marginBottom: 8 }}>Hình ảnh dịch vụ:</Text>
 //                     <TouchableOpacity style={styles.imagePickerBtn} onPress={pickImage} disabled={isLocked}>
 //                         <Image source={getImageSource()} style={styles.previewImage} />
-//                         {!selectedImage && !service?.images && (
+//                         {!selectedImage && !service?.image && (
 //                             <View style={styles.overlayTextContainer}>
 //                                 <Text style={{ color: '#fff', fontWeight: 'bold', backgroundColor: 'rgba(0,0,0,0.4)', padding: 4 }}>+ Chọn hình ảnh</Text>
 //                             </View>
@@ -222,7 +223,7 @@ import {
     TouchableOpacity,
     ScrollView,
 } from 'react-native';
-import { Image } from 'expo-image';
+import AppImage from '../../components/common/AppImage';
 import * as ImagePicker from 'expo-image-picker';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -240,13 +241,11 @@ import {
     fetchServices,
 } from '../../store/slices/profileSlice';
 
-const DEFAULT_IMAGE =
-    'http://vin.cucdoc.com/assets/images/service/service_noimage.png';
-
 export default function EditServiceScreen({ route, navigation }) {
     const { service, userInfo } = route.params || {};
     const dispatch = useDispatch();
     const { isLoading } = useSelector((state) => state.profile);
+    const currentUser = useSelector((state) => state.auth.userInfo);
 
     const isEditing = Boolean(service);
     const isLocked = service?.status === 'locked';
@@ -303,23 +302,7 @@ export default function EditServiceScreen({ route, navigation }) {
     };
 
     const getImageSource = () => {
-        if (selectedImage) {
-            return { uri: selectedImage };
-        }
-
-        if (service?.images) {
-            const image = service.images;
-            const baseUrl =
-                process.env.EXPO_PUBLIC_IMAGE_SERVICE_URL || '';
-
-            return {
-                uri: image.startsWith('http')
-                    ? image
-                    : `${baseUrl}${image}`,
-            };
-        }
-
-        return { uri: DEFAULT_IMAGE };
+        return selectedImage || service?.image || null;
     };
 
     const handleSave = async () => {
@@ -349,9 +332,9 @@ export default function EditServiceScreen({ route, navigation }) {
             return;
         }
 
-        const user_id = userInfo?.id || service?.user_id;
+        const provider_id = currentUser?.id || userInfo?.id || service?.provider_id;
 
-        if (!user_id) {
+        if (!provider_id) {
             Alert.alert(
                 'Lỗi',
                 'Không xác định được tài khoản cung cấp dịch vụ.'
@@ -361,7 +344,6 @@ export default function EditServiceScreen({ route, navigation }) {
 
         const formData = new FormData();
 
-        formData.append('user_id', String(user_id));
         formData.append('title', title.trim());
         formData.append('price', String(numericPrice));
         formData.append('description', description.trim());
@@ -385,20 +367,15 @@ export default function EditServiceScreen({ route, navigation }) {
                         ? 'image/jpeg'
                         : `image/${extension}`,
             });
-        } else if (!isEditing) {
-            formData.append(
-                'default_image',
-                '/assets/images/service/default_service.png'
-            );
         }
 
         try {
             const resultAction = await dispatch(
-                saveServiceWithImage(formData)
+                saveServiceWithImage({ formData, action: isEditing ? 'update' : 'create' })
             );
 
             if (saveServiceWithImage.fulfilled.match(resultAction)) {
-                await dispatch(fetchServices(user_id));
+                await dispatch(fetchServices());
                 navigation.goBack();
             } else {
                 Alert.alert(
@@ -481,14 +458,13 @@ export default function EditServiceScreen({ route, navigation }) {
                         disabled={isLocked}
                         activeOpacity={0.8}
                     >
-                        <Image
-                            source={getImageSource()}
+                        <AppImage
+                            imagePath={getImageSource()}
+                            type="service"
                             style={Styles.editServicePreviewImage}
-                            contentFit="cover"
-                            transition={200}
                         />
 
-                        {!selectedImage && !service?.images && (
+                        {!selectedImage && !service?.image && (
                             <View style={Styles.editServiceImageOverlay}>
                                 <Text style={Styles.editServiceImageOverlayText}>
                                     + Chọn hình ảnh

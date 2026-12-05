@@ -78,6 +78,21 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
   },
+  logoutButton: {
+    backgroundColor: COLORS.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 20,
+  },
+
+  requiredField: {
+
+    // borderWidth: 1,
+    // borderColor: 'blue',
+
+    color: COLORS.danger,
+    fontSize: 18,
+  },
 
   // Profile
   profileContent: {
@@ -322,7 +337,7 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.text,
-    marginBottom: 7,
+    
   },
   addServiceInput: {
     backgroundColor: COLORS.card,
@@ -333,7 +348,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     color: COLORS.text,
     fontSize: 15,
-    marginBottom: 16,
+    marginBottom: 10,
   },
   addServiceDescriptionInput: {
     minHeight: 110,
@@ -351,6 +366,16 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 18,
   },
+  pickImgBtnText: {
+    color: '#007AFF',
+    marginLeft: 5,
+    // borderWidth: 1,
+    // borderColor: '#007AFF',
+    // paddingHorizontal: 10,
+    // height: 30,
+    
+  },
+
   addServiceImage: {
     width: '100%',
     height: '100%',
@@ -489,7 +514,7 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
   },
-  previewThumb:{
+  previewThumb: {
     width: 120,
     height: 120,
     borderRadius: 10,

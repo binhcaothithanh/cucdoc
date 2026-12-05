@@ -1,105 +1,154 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { authInstance } from '../../utils/api';
 
+const getErrorMessage = (error) =>
+    error?.response?.data?.message ||
+    error?.message ||
+    'Không thể kết nối máy chủ.';
+
 export const fetchProfile = createAsyncThunk(
     'profile/fetchProfile',
-    async (user_id, { rejectWithValue }) => {
+    async (_, { rejectWithValue }) => {
         try {
-            const res = await authInstance.get(`/api/profile/get?user_id=${user_id}`);
-            return res.status ? res.data : rejectWithValue(res.message);
+            const response = await authInstance.get('/api/profile/get');
+            return response?.status
+                ? response.data
+                : rejectWithValue(response?.message || 'Không thể tải profile.');
         } catch (error) {
-            return rejectWithValue('Lỗi kết nối server');
+            return rejectWithValue(getErrorMessage(error));
+        }
+    }
+);
+
+export const updateProfile = createAsyncThunk(
+    'profile/updateProfile',
+    async (profileData, { rejectWithValue }) => {
+        try {
+            const response = await authInstance.post('/api/profile/update', profileData);
+            return response?.status
+                ? response.data
+                : rejectWithValue(response?.message || 'Không thể cập nhật profile.');
+        } catch (error) {
+            return rejectWithValue(getErrorMessage(error));
         }
     }
 );
 
 export const fetchServices = createAsyncThunk(
     'profile/fetchServices',
-    async (provider_id, { rejectWithValue }) => {
+    async (_, { rejectWithValue }) => {
         try {
-            const res = await authInstance.get(`/api/profile/services?provider_id=${provider_id}`);
-            return res.status ? res.data : rejectWithValue(res.message);
+            const response = await authInstance.get('/api/profile/services');
+            return response?.status
+                ? (Array.isArray(response.data) ? response.data : [])
+                : rejectWithValue(response?.message || 'Không thể tải dịch vụ.');
         } catch (error) {
-            return rejectWithValue('Lỗi kết nối server');
+            return rejectWithValue(getErrorMessage(error));
+        }
+    }
+);
+
+export const addNewService = createAsyncThunk(
+    'profile/addNewService',
+    async (formData, { rejectWithValue }) => {
+        try {
+            const response = await authInstance.post(
+                '/api/profile/service/create',
+                formData
+            );
+            console.log('addNewService response:', response);
+            return response?.status
+                ? response.data
+                : rejectWithValue(response?.message || 'Không thể tạo dịch vụ.');
+        } catch (error) {
+            return rejectWithValue(getErrorMessage(error));
         }
     }
 );
 
 export const saveServiceWithImage = createAsyncThunk(
     'profile/saveServiceWithImage',
-    async (formData, { rejectWithValue }) => {
+    async ({ formData, action = 'update' }, { rejectWithValue }) => {
         try {
-            const res = await authInstance.post('/api/profile/save_service_with_image', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-            return res.status ? res.data : rejectWithValue(res.message);
+            const endpoint = action === 'create'
+                ? '/api/profile/service/create'
+                : '/api/profile/service/update';
+
+            const response = await authInstance.post(endpoint, formData);
+            return response?.status
+                ? response.data
+                : rejectWithValue(response?.message || 'Không thể lưu dịch vụ.');
         } catch (error) {
-            return rejectWithValue('Lỗi kết nối server');
+            return rejectWithValue(getErrorMessage(error));
         }
     }
 );
 
-// Thêm vào profileSlice.js của bạn
-export const addNewService = createAsyncThunk(
-    'profile/addNewService',
-    async (formData, { rejectWithValue }) => {
+export const disableService = createAsyncThunk(
+    'profile/disableService',
+    async (serviceId, { rejectWithValue }) => {
         try {
-            // API riêng biệt cho việc tạo mới dịch vụ có hỗ trợ upload ảnh
-            const res = await authInstance.post('/api/services/create', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-            return res.status ? res.data : rejectWithValue(res.message);
+            const response = await authInstance.post(
+                '/api/profile/service/disable',
+                { service_id: serviceId }
+            );
+            return response?.status
+                ? { serviceId, data: response.data }
+                : rejectWithValue(response?.message || 'Không thể ẩn dịch vụ.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(getErrorMessage(error));
         }
     }
 );
+
+const initialState = {
+    profileInfo: null,
+    services: [],
+    isLoading: false,
+    error: null,
+};
+
+const unwrapData = (payload) => payload?.data || payload;
 
 const profileSlice = createSlice({
     name: 'profile',
-    initialState: {
-        profileInfo: null,
-        services: [],
-        isLoading: false,
-        error: null,
-    },
+    initialState,
     reducers: {
-        // Thêm action này để làm sạch state khi user logout
-        clearProfile: (state) => {
-            state.services = [];
-            state.isLoading = false;
-            state.error = null;
-        }
+        clearProfile: () => initialState,
     },
     extraReducers: (builder) => {
         builder
+            .addCase('auth/logoutUser/fulfilled', () => initialState)
+            .addCase(fetchProfile.pending, (state) => {
+                state.error = null;
+            })
             .addCase(fetchProfile.fulfilled, (state, action) => {
                 state.profileInfo = action.payload;
             })
+            .addCase(fetchProfile.rejected, (state, action) => {
+                state.error = action.payload;
+            })
+            .addCase(updateProfile.pending, (state) => {
+                state.isLoading = true;
+                state.error = null;
+            })
+            .addCase(updateProfile.fulfilled, (state, action) => {
+                state.isLoading = false;
+                state.profileInfo = action.payload;
+            })
+            .addCase(updateProfile.rejected, (state, action) => {
+                state.isLoading = false;
+                state.error = action.payload;
+            })
+            .addCase(fetchServices.pending, (state) => {
+                state.isLoading = true;
+                state.error = null;
+            })
             .addCase(fetchServices.fulfilled, (state, action) => {
                 state.isLoading = false;
-                state.services = action.payload;
+                state.services = action.payload || [];
             })
-            .addCase(saveServiceWithImage.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(saveServiceWithImage.fulfilled, (state, action) => {
-                state.isLoading = false;
-
-                // action.payload từ API trả về có dạng: { status: true, message: '...', data: { id: ..., images: ... } }
-                // Hoặc nếu backend trả về service object trực tiếp, bạn xử lý tương ứng ở đây:
-                const savedService = action.payload.data || action.payload;
-
-                const index = state.services.findIndex(s => s.id == savedService.id);
-                if (index !== -1) {
-                    // Nếu đã tồn tại -> Cập nhật (Edit) vào đúng vị trí kèm ảnh mới được rename
-                    state.services[index] = { ...state.services[index], ...savedService };
-                } else {
-                    // Nếu là tạo mới -> Thêm trực tiếp vào đầu/cuối mảng state hiện có
-                    state.services.unshift(savedService);
-                }
-            })
-            .addCase(saveServiceWithImage.rejected, (state, action) => {
+            .addCase(fetchServices.rejected, (state, action) => {
                 state.isLoading = false;
                 state.error = action.payload;
             })
@@ -109,15 +158,43 @@ const profileSlice = createSlice({
             })
             .addCase(addNewService.fulfilled, (state, action) => {
                 state.isLoading = false;
-                const newService = action.payload.data || action.payload;
-                // Thêm mới dịch vụ vào đầu danh sách state
-                state.services.unshift(newService);
+                const service = unwrapData(action.payload);
+                console.log('addNewService fulfilled, service:', service);
+                if (service?.id) state.services.unshift(service);
             })
             .addCase(addNewService.rejected, (state, action) => {
                 state.isLoading = false;
                 state.error = action.payload;
+            })
+            .addCase(saveServiceWithImage.pending, (state) => {
+                state.isLoading = true;
+                state.error = null;
+            })
+            .addCase(saveServiceWithImage.fulfilled, (state, action) => {
+                state.isLoading = false;
+                const service = unwrapData(action.payload);
+                if (!service?.id) return;
+                const index = state.services.findIndex(
+                    (item) => String(item.id) === String(service.id)
+                );
+                if (index >= 0) {
+                    state.services[index] = { ...state.services[index], ...service };
+                } else {
+                    state.services.unshift(service);
+                }
+            })
+            .addCase(saveServiceWithImage.rejected, (state, action) => {
+                state.isLoading = false;
+                state.error = action.payload;
+            })
+            .addCase(disableService.fulfilled, (state, action) => {
+                const index = state.services.findIndex(
+                    (item) => String(item.id) === String(action.payload.serviceId)
+                );
+                if (index >= 0) state.services[index].status = 'disabled';
             });
     },
 });
+
 export const { clearProfile } = profileSlice.actions;
 export default profileSlice.reducer;

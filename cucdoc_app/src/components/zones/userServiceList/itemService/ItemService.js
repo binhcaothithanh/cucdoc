@@ -8,11 +8,10 @@ const DEFAULT_SERVICE_IMAGE =
     'http://vin.cucdoc.com/assets/images/service/service_noimage.png';
 
 export default function ItemService({ item, navigation }) {
-    console.log('ItemService - item:', item);
     return (
         <View style={Styles.serviceCard}>
             <AppImage
-                imagePath={item.images}
+                imagePath={item.image}
                 type="service"
                 style={Styles.serviceImage}
             />

@@ -18,7 +18,7 @@ import { Send } from 'lucide-react-native';
 import AppImage from '../../../components/common/AppImage';
 import useAppImagePicker from '../../../hooks/useAppImagePicker';
 import { useDispatch, useSelector } from 'react-redux';
-import { createWallPost, fetchMyPosts } from '../../../store/slices/newsSlice';
+import { createWallPost } from '../../../store/slices/newsSlice';
 import { fetchServices } from '../../../store/slices/profileSlice';
 
 import { Styles } from './Style';
@@ -49,14 +49,8 @@ export default function UserPostList({ navigation }) {
     const [selectedServiceId, setSelectedServiceId] = useState(null);
 
     useEffect(() => {
-        if (!myPosts || myPosts.length === 0) {
-            if (userInfo?.id) {
-                dispatch(fetchMyPosts(userInfo.id));
-            }
-        }
-
         if (userInfo?.id && (!myServices || myServices.length === 0)) {
-            dispatch(fetchServices(userInfo.id));
+            dispatch(fetchServices());
         }
     }, [dispatch, userInfo?.id]);
 
@@ -72,7 +66,7 @@ export default function UserPostList({ navigation }) {
         }
 
         const formData = new FormData();
-        formData.append('description', postContent);
+        formData.append('content', postContent);
         formData.append('service_id', selectedServiceId);
 
         if (postImage) {
@@ -82,7 +76,19 @@ export default function UserPostList({ navigation }) {
             formData.append('image', { uri: postImage, name: filename, type });
         }
 
-        const resultAction = await dispatch(createWallPost(formData));
+        const resultAction = await dispatch(createWallPost({
+            formData,
+            preview: {
+                author_id: userInfo?.id,
+                author_name: userInfo?.full_name || 'Bạn',
+                service_id: selectedServiceId,
+                feed_type: 'post',
+                title: postContent.slice(0, 250),
+                content: postContent,
+                image: postImage,
+                created_at: new Date().toISOString(),
+            },
+        }));
         if (createWallPost.fulfilled.match(resultAction)) {
             Alert.alert('Thành công', 'Đăng bài viết dịch vụ thành công!');
             setIsModalVisible(false);
@@ -96,12 +102,14 @@ export default function UserPostList({ navigation }) {
 
     return (
         <View style={Styles.screenContainer}>
-            <TouchableOpacity style={Styles.openModalBtn} onPress={() => setIsModalVisible(true)}>
-                <Text style={{ color: '#fff', fontWeight: 'bold' }}>
-                    Post news...
-                </Text>
-                <Send size={21} color="white" />
-            </TouchableOpacity>
+            {userInfo?.status !== 'banned' && (
+                <TouchableOpacity style={Styles.openModalBtn} onPress={() => setIsModalVisible(true)}>
+                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>
+                        Đăng bài viết
+                    </Text>
+                    <Send size={21} color="white" />
+                </TouchableOpacity>
+            )}
             <ScrollView>
                 {isPostLoading && (!myPosts || myPosts.length === 0) ? (
                     <View style={{ paddingVertical: 20, alignItems: 'center' }}>
@@ -112,7 +120,7 @@ export default function UserPostList({ navigation }) {
                     <View>
                         {myPosts.map((item, index) => (
                             <ItemPost
-                                key={`${item.user_id}_${item.id}_${index}`}
+                                key={`${item.author_id}_${item.id}_${index}`}
                                 item={item}
                                 navigation={navigation}
                             />
@@ -125,7 +133,7 @@ export default function UserPostList({ navigation }) {
                 )}
             </ScrollView>
             {/* Modal Tạo Bài Post */}
-            <Modal visible={isModalVisible} animationType="slide" transparent={true}>
+            <Modal visible={isModalVisible && userInfo?.status !== "banned"} animationType="slide" transparent={true}>
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                     style={{ flex: 1 }}

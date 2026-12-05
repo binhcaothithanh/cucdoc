@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
 
-export default function CustomButton({ title, onPress, isLoading, type = 'primary' }) {
+export default function CustomButton({ title, onPress, isLoading, type = '  ' }) {
     return (
         <TouchableOpacity 
             style={[styles.button, type === 'secondary' ? styles.secondaryBtn : styles.primaryBtn]} 

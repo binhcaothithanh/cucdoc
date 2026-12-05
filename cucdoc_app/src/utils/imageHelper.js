@@ -1,48 +1,30 @@
-// src/utils/imageHelper.js
+const API_ROOT =
+    process.env.EXPO_PUBLIC_API_URL ||
+    process.env.EXPO_PUBLIC_HOST ||
+    'https://vin.cucdoc.com/';
+const IMAGE_HOST = API_ROOT
+    .replace(/\/index\.php\/?$/i, '')
+    .replace(/\/+$/, '');
 
-/**
- * Resolves a service image path against the environment base URL.
- * Handles full URLs, relative paths, leading slashes, and fallback images.
- *
- * @param {string|null} imagePath - The relative path or full URL of the image.
- * @param {string|null} fallbackUrl - Optional fallback URL if imagePath is empty.
- * @returns {string|null} Resolved image URL.
- */
-export const getServiceImageUrl = (imagePath, fallbackUrl = null) => {
-    if (!imagePath) {
-        return fallbackUrl;
-    }
+const resolveFilename = (filename, envUrl, defaultUrl) => {
+    if (!filename) return defaultUrl;
+    if (/^(https?:\/\/|file:|content:|data:)/i.test(filename)) return filename;
 
-    // Already an absolute URL (e.g. S3, Firebase, external host)
-    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-        return imagePath;
-    }
-
-    const baseUrl = process.env.EXPO_PUBLIC_IMAGE_SERVICE_URL || '';
-
-    // Normalize slashes to prevent "url//image.jpg" or "urlimage.jpg"
-    const cleanBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-    const cleanPath = imagePath.startsWith('/') ? imagePath.slice(1) : imagePath;
-
-    return `${cleanBase}${cleanPath}`;
+    const baseUrl = envUrl || defaultUrl.substring(0, defaultUrl.lastIndexOf('/') + 1);
+    return `${baseUrl.replace(/\/+$/, '')}/${String(filename).replace(/^\/+/, '')}`;
 };
 
+export const getServiceImageUrl = (filename, fallbackUrl = null) =>
+    resolveFilename(
+        filename,
+        process.env.EXPO_PUBLIC_IMAGE_SERVICE_URL,
+        fallbackUrl || `${IMAGE_HOST}/assets/images/service/service_noimage.png`
+    );
 
-export const getPostImageUrl = (imagePath, fallbackUrl = null) => {
-    if (!imagePath) {
-        return fallbackUrl;
-    }
-
-    // Already an absolute URL (e.g. S3, Firebase, external host)
-    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-        return imagePath;
-    }
-
-    const baseUrl = process.env.EXPO_PUBLIC_IMAGE_POST_URL || '';
-
-    // Normalize slashes to prevent "url//image.jpg" or "urlimage.jpg"
-    const cleanBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-    const cleanPath = imagePath.startsWith('/') ? imagePath.slice(1) : imagePath;
-
-    return `${cleanBase}${cleanPath}`;
-};
+export const getPostImageUrl = (filename, fallbackUrl = null) =>
+    resolveFilename(
+        filename,
+        process.env.EXPO_PUBLIC_IMAGE_NEWS_URL ||
+            process.env.EXPO_PUBLIC_IMAGE_POST_URL,
+        fallbackUrl || `${IMAGE_HOST}/assets/images/service/service_noimage.png`
+    );

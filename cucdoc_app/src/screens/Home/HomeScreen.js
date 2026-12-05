@@ -1,44 +1,69 @@
-
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import {
     View,
     Text,
     TouchableOpacity,
     ScrollView,
+    Alert,
 } from 'react-native';
-import { Image } from 'expo-image';
 import {
     Briefcase,
     Building2,
     Handshake,
-    PlaySquare,
+    Compass,
+    User,
     Megaphone,
     Heart,
 } from 'lucide-react-native';
+import { useDispatch, useSelector } from 'react-redux';
 
 import SafeAreaContainer from '../../components/common/SafeAreaContainer';
 import { styles as Styles } from './Style';
+import { fetchProfile } from '../../store/slices/profileSlice';
 
 export default function HomeScreen({ navigation }) {
-    const [badges, setBadges] = useState({
-        orders: 8,
-        service: 0,
-        support: 1,
-        booking: 1,
-        ads: 0,
-        favourite: 0,
-    });
+    const dispatch = useDispatch();
+    const userInfo = useSelector((state) => state.auth.userInfo);
+    const profileInfo = useSelector((state) => state.profile.profileInfo);
 
-    const handlePressMenu = (key, screenName) => {
-        setBadges((prev) => ({
-            ...prev,
-            [key]: 0,
-        }));
+    useEffect(() => {
+        dispatch(fetchProfile());
+    }, [dispatch]);
 
-        if (screenName) {
-            navigation.navigate(screenName);
-        }
+    const isProvider = userInfo?.role === 'provider';
+    const displayName =
+        profileInfo?.full_name ||
+        userInfo?.phone ||
+        'bạn';
+
+    const openWall = () => navigation.navigate('Wall');
+
+    const showUnavailable = (feature) => {
+        Alert.alert(
+            'Chưa khả dụng',
+            `${feature} chưa có API trong phạm vi hiện tại.`
+        );
     };
+
+    const menuItem = (key, label, Icon, onPress, accent = false) => (
+        <TouchableOpacity
+            key={key}
+            style={Styles.menuItem}
+            onPress={onPress}
+            activeOpacity={0.8}
+        // onLayout={({ nativeEvent }) => {
+        //     console.log(
+        //         `MENU ITEM ${key}:`,
+        //         nativeEvent.layout
+        //     );
+        // }}
+        >
+            <Icon color={accent ? '#E63946' : '#555555'} size={30} />
+            <Text style={accent ? Styles.discoverText : Styles.menuText}>
+                {label}
+            </Text>
+        </TouchableOpacity>
+    );
 
     return (
         <SafeAreaContainer style={Styles.container}>
@@ -46,24 +71,21 @@ export default function HomeScreen({ navigation }) {
                 contentContainerStyle={Styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                {/* HEADER */}
                 <View style={Styles.headerContainer}>
                     <View style={Styles.headerInfo}>
-                        <Text style={Styles.brandTitle}>
-                            BungBang
-                        </Text>
-
+                        <Text style={Styles.brandTitle}>VIN.JOB</Text>
                         <View style={Styles.welcomeBubble}>
                             <Text style={Styles.welcomeText}>
-                                Welcome back Jenny, Your Total:{' '}
+                                Xin chào,{' '}
                                 <Text style={Styles.welcomeAmount}>
-                                    27.800$
+                                    {displayName}
                                 </Text>
                             </Text>
                         </View>
-
                         <Text style={Styles.statsText}>
-                            250 Services you did success this month ⭐⭐⭐⭐⭐
+                            {isProvider
+                                ? 'Quản lý dịch vụ và các yêu cầu bạn nhận được.'
+                                : 'Khám phá dịch vụ và gửi yêu cầu tới Provider.'}
                         </Text>
                     </View>
 
@@ -72,200 +94,94 @@ export default function HomeScreen({ navigation }) {
                         onPress={() => navigation.navigate('Profile')}
                         activeOpacity={0.8}
                     >
-                        <Image
-                            source={{
-                                uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb',
-                            }}
-                            style={Styles.avatar}
-                            contentFit="cover"
-                            cachePolicy="memory-disk"
-                        />
-
-                        <View style={Styles.onlineDot} />
+                        <User color="#555" size={30} />
                     </TouchableOpacity>
                 </View>
 
-                {/* REVENUE CARD */}
-                <View style={Styles.revenueCard}>
-                    <View style={Styles.revenueColumn}>
-                        <Text style={Styles.revenueLabel}>
-                            Total get for Today
-                        </Text>
-
-                        <Text style={Styles.revenueValue}>
-                            1.500$
-                        </Text>
-                    </View>
-
-                    <View style={Styles.revenueDivider} />
-
-                    <View style={Styles.revenueColumn}>
-                        <Text style={Styles.revenueLabel}>
-                            Yesterday
-                        </Text>
-
-                        <Text style={Styles.revenueValueYesterday}>
-                            500$
-                        </Text>
-                    </View>
+                <View style={{
+                    backgroundColor: '#fff',
+                    padding: 16,
+                    borderRadius: 12,
+                    marginBottom: 18,
+                }}>
+                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#222' }}>
+                        {isProvider ? 'Khu vực Provider' : 'Khu vực Customer'}
+                    </Text>
+                    <Text style={{ color: '#667085', marginTop: 6, lineHeight: 20 }}>
+                        {isProvider
+                            ? 'Cập nhật trạng thái sẵn sàng, quản lý dịch vụ và xử lý Booking theo từng bước.'
+                            : 'Tìm dịch vụ phù hợp, gửi yêu cầu và theo dõi thanh toán trong hồ sơ của bạn.'}
+                    </Text>
                 </View>
 
-                {/* MAIN MENU */}
                 <View style={Styles.gridContainer}>
-                    {/* Orders */}
-                    <TouchableOpacity
-                        style={Styles.menuItem}
-                        onPress={() =>
-                            handlePressMenu('orders', 'ProviderBookings')
-                        }
-                        activeOpacity={0.8}
-                    >
-                        <Briefcase color="#555555" size={32} />
 
-                        <Text style={Styles.menuText}>
-                            Orders
-                        </Text>
-
-                        {badges.orders > 0 && (
-                            <View style={Styles.badge}>
-                                <Text style={Styles.badgeText}>
-                                    {badges.orders}
-                                </Text>
-                            </View>
+                    {menuItem(
+                        'orders',
+                        'Đơn dịch vụ',
+                        Briefcase,
+                        () => navigation.navigate(
+                            isProvider ? 'ProviderBookings' : 'CustomerBookings'
+                        )
+                    )}
+                    {isProvider
+                        ? menuItem(
+                            'services',
+                            'Dịch vụ của tôi',
+                            Building2,
+                            () => navigation.navigate('UserServiceList')
+                        )
+                        : menuItem(
+                            'discover',
+                            'Khám phá',
+                            Compass,
+                            openWall,
+                            true
                         )}
-                    </TouchableOpacity>
+                    {menuItem(
+                        'wall',
+                        'Bảng tin',
+                        Handshake,
+                        openWall,
+                        true,
+                    )}
+                    {menuItem(
+                        'profile',
+                        'Hồ sơ',
+                        User,
+                        () => navigation.navigate('Profile'),
+                        true,
+                    )}
 
-                    {/* Service */}
-                    <TouchableOpacity
-                        style={Styles.menuItem}
-                        onPress={() =>
-                            handlePressMenu('service', 'UserServiceList')
-                        }
-                        activeOpacity={0.8}
-                    >
-                        <Building2 color="#555555" size={32} />
+                    {menuItem(
+                        'support',
+                        'Hỗ trợ',
+                        Handshake,
+                        () => showUnavailable('Hỗ trợ'),
+                        true
+                    )}
 
-                        <Text style={Styles.menuText}>
-                            Service
-                        </Text>
+                    {menuItem(
+                        'ads',
+                        'Quảng cáo',
+                        Megaphone,
+                        () => showUnavailable('Quảng cáo'),
+                        false
+                    )}
 
-                        {badges.service > 0 && (
-                            <View style={Styles.badge}>
-                                <Text style={Styles.badgeText}>
-                                    {badges.service}
-                                </Text>
-                            </View>
-                        )}
-                    </TouchableOpacity>
-
-                    {/* Support */}
-                    <TouchableOpacity
-                        style={Styles.menuItem}
-                        onPress={() => handlePressMenu('support', null)}
-                        activeOpacity={0.8}
-                    >
-                        <Handshake color="#555555" size={32} />
-
-                        <Text style={Styles.menuText}>
-                            Support
-                        </Text>
-
-                        {badges.support > 0 && (
-                            <View style={Styles.badge}>
-                                <Text style={Styles.badgeText}>
-                                    {badges.support}
-                                </Text>
-                            </View>
-                        )}
-                    </TouchableOpacity>
-
-                    {/* Discover */}
-                    <TouchableOpacity
-                        style={Styles.menuItem}
-                        onPress={() =>
-                            handlePressMenu('booking', 'CustomerBookings')
-                        }
-                        activeOpacity={0.8}
-                    >
-                        <PlaySquare color="#E63946" size={32} />
-
-                        <Text style={Styles.discoverText}>
-                            Discover
-                        </Text>
-
-                        {badges.booking > 0 && (
-                            <View style={Styles.badge}>
-                                <Text style={Styles.badgeText}>
-                                    {badges.booking}
-                                </Text>
-                            </View>
-                        )}
-                    </TouchableOpacity>
-
-                    {/* Ads */}
-                    <TouchableOpacity
-                        style={Styles.menuItem}
-                        onPress={() => handlePressMenu('ads', null)}
-                        activeOpacity={0.8}
-                    >
-                        <Megaphone color="#555555" size={32} />
-
-                        <Text style={Styles.menuText}>
-                            Ads
-                        </Text>
-
-                        {badges.ads > 0 && (
-                            <View style={Styles.badge}>
-                                <Text style={Styles.badgeText}>
-                                    {badges.ads}
-                                </Text>
-                            </View>
-                        )}
-                    </TouchableOpacity>
-
-                    {/* Favourite */}
-                    <TouchableOpacity
-                        style={Styles.menuItem}
-                        onPress={() => handlePressMenu('favourite', null)}
-                        activeOpacity={0.8}
-                    >
-                        <Heart color="#555555" size={32} />
-
-                        <Text style={Styles.menuText}>
-                            Favourite
-                        </Text>
-
-                        {badges.favourite > 0 && (
-                            <View style={Styles.badge}>
-                                <Text style={Styles.badgeText}>
-                                    {badges.favourite}
-                                </Text>
-                            </View>
-                        )}
-                    </TouchableOpacity>
+                    {menuItem(
+                        'favourite',
+                        'Yêu thích',
+                        Heart,
+                        () => showUnavailable('Danh sách yêu thích'),
+                        true,
+                    )}
                 </View>
-
-                {/* NEWS */}
-                <Text style={Styles.sectionTitle}>
-                    What news
-                </Text>
-
-                <View style={Styles.newsRow}>
+                <View>
+                    <Text style={Styles.sectionTitle}>Tin tức</Text>
                     <View style={Styles.newsCard}>
                         <Text style={Styles.newsText}>
-                            Reward for best seller this week is{' '}
-                            <Text style={Styles.newsAmount}>
-                                5.000$
-                            </Text>
-                        </Text>
-                    </View>
-
-                    <View style={Styles.newsCard}>
-                        <Text style={Styles.newsText}>
-                            What make your service alway{' '}
-                            <Text style={Styles.newsAmount}>
-                                ON TOP
-                            </Text>
+                            Mỗi người đều có thể cung cấp một dịch vụ hữu ích và tạo ra cơ hội việc làm.
                         </Text>
                     </View>
                 </View>

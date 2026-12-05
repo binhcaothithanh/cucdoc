@@ -7,14 +7,14 @@
 //     // Nhận toàn bộ object item từ feed truyền qua
 //     // const { post } = route.params;
 //     const post = route.params?.post ?? null;
-//     const imageUri = getPostImageUrl(post?.images);
+//     const imageUri = getPostImageUrl(post?.image);
 //     console.log('PostDetailScreen received post:', post);
 //     console.log('Image URI:', imageUri);
 //     return (
 //         <SafeAreaContainer style={{ flex: 1, backgroundColor: '#f8f9fa' }}>
 //             <ScrollView style={{ padding: 16 }}>
 //                 {/* Hình ảnh bài viết nếu có */}
-//                 {post?.images && (
+//                 {post?.image && (
 //                     <Image
 //                         source={{ uri: imageUri }}
 //                         style={{ width: '100%', height: 220, borderRadius: 8, marginBottom: 15 }}
@@ -27,7 +27,7 @@
 //                         {post?.title}
 //                     </Text>
 //                     <Text style={{ color: '#444', lineHeight: 22, fontSize: 15 }}>
-//                         {post?.description}
+//                         {post?.content}
 //                     </Text>
 //                 </View>
 
@@ -98,7 +98,7 @@ export default function PostDetailScreen({ route, navigation }) {
             >
                 {/* Ảnh bài viết */}
                 <AppImage
-                    imagePath={post?.images}
+                    imagePath={post?.image}
                     type="post"
                     style={{
                         width: '100%',
@@ -135,7 +135,7 @@ export default function PostDetailScreen({ route, navigation }) {
                             fontSize: 15,
                         }}
                     >
-                        {post?.description}
+                        {post?.content}
                     </Text>
                 </View>
 

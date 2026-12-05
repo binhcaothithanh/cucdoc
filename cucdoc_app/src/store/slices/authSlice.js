@@ -29,8 +29,7 @@ export const loginUser = createAsyncThunk(
                 const { access_token } = response.data;
                 // Lưu token vào AsyncStorage
                 await saveToken(access_token);
-                console.log('response after login:', response.data);
-                return response.data; // Trả về thông tin user & token
+                    return response.data; // Trả về thông tin user & token
             } else {
                 return rejectWithValue(response.message);
             }
@@ -47,7 +46,7 @@ export const updateProviderStatus = createAsyncThunk(
         try {
             // Sends { status: newStatus } in JSON body
             // Note: Use '/auth/updatestatus' since baseURL already includes '/api'
-            const res = await authInstance.put('/api/auth/updatestatus', { status });
+            const res = await authInstance.post('/api/auth/updatestatus', { status });
             return res.status ? res.data : rejectWithValue(res.message);
         } catch (error) {
             return rejectWithValue(error?.response?.data?.message || 'Token hết hạn hoặc lỗi kết nối');
@@ -60,7 +59,6 @@ export const fetchCurrentUser = createAsyncThunk(
         try {
             // Dùng authInstance vì nó đã tự đính kèm token từ Redux hoặc AsyncStorage
             const res = await authInstance.get('/api/auth/me'); // Hoặc endpoint lấy profile của bạn
-            console.log('fetchCurrentUser response:', res);
             return res.status ? res.data : rejectWithValue(res.message);
         } catch (error) {
             return rejectWithValue('Token hết hạn hoặc lỗi kết nối');
@@ -104,7 +102,6 @@ const authSlice = createSlice({
             })
             .addCase(loginUser.fulfilled, (state, action) => {
                 state.isLoading = false;
-                console.log('Login fulfilled action payload:', action.payload);
                 state.token = action.payload.access_token;
                 state.userInfo = action.payload;
             })

@@ -1,239 +1,163 @@
-// import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-// import { authInstance } from '../../utils/api'; // Hoặc đường dẫn tới file api chuẩn của bạn
-
-// // Thunk lấy danh sách đơn đặt lịch của provider theo trạng thái
-// export const fetchProviderBookings = createAsyncThunk(
-//     'booking/fetchProviderBookings',
-//     async (status = 'pending', { rejectWithValue }) => {
-//         try {
-//             const res = await authInstance.get(`api/bookings/provider_list?status=${status}`);
-//             return res.status ? res.data : rejectWithValue(res.message);
-//         } catch (error) {
-//             return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
-//         }
-//     }
-// );
-
-// // Thunk cập nhật trạng thái đơn (Accept/Deny)
-// export const updateBookingStatusThunk = createAsyncThunk(
-//     'booking/updateBookingStatus',
-//     async ({ booking_id, status }, { rejectWithValue }) => {
-//         try {
-//             const res = await authInstance.post('api/bookings/update_status', { booking_id, status });
-//             return res.status ? { booking_id, status } : rejectWithValue(res.message);
-//         } catch (error) {
-//             return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
-//         }
-//     }
-// );
-
-// // Thunk lấy lịch sử đặt lịch của khách hàng
-// export const fetchCustomerBookings = createAsyncThunk(
-//     'booking/fetchCustomerBookings',
-//     async (_, { rejectWithValue }) => {
-//         try {
-//             const res = await authInstance.get('api/bookings/customer_list');
-//             return res.status ? res.data : rejectWithValue(res.message);
-//         } catch (error) {
-//             return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
-//         }
-//     }
-// );
-
-// // Thunk khách hàng hủy đơn
-// export const cancelCustomerBooking = createAsyncThunk(
-//     'booking/cancelCustomerBooking',
-//     async (booking_id, { rejectWithValue }) => {
-//         try {
-//             const res = await authInstance.post('api/bookings/cancel', { booking_id });
-//             return res.status ? booking_id : rejectWithValue(res.message);
-//         } catch (error) {
-//             return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
-//         }
-//     }
-// );
-
-// export const fetchBookingDetail = createAsyncThunk(
-//     'booking/fetchBookingDetail',
-//     async (booking_id, { rejectWithValue }) => {
-//         try {
-//             const res = await authInstance.get(`api/bookings/detail?booking_id=${booking_id}`);
-//             console.log('fetchBookingDetail API response:', res);
-//             return res.data.status ? res.data : rejectWithValue(res.data.message);
-//         } catch (error) {
-//             return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
-//         }
-//     }
-// );
-
-
-// export const customerFinishBooking = createAsyncThunk(
-//     'booking/customerFinishBooking',
-//     async (booking_id, { rejectWithValue }) => {
-//         try {
-//             const res = await authInstance.post('api/bookings/customer_finish', { booking_id });
-//             return res.status ? res.data : rejectWithValue(res.message);
-//         } catch (error) {
-//             return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
-//         }
-//     }
-// );
-
-// export const providerConfirmPayment = createAsyncThunk(
-//     'booking/providerConfirmPayment',
-//     async (booking_id, { rejectWithValue }) => {
-//         try {
-//             const res = await authInstance.post('api/bookings/provider_confirm_payment', { booking_id });
-//             return res.status ? booking_id : rejectWithValue(res.message);
-//         } catch (error) {
-//             return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
-//         }
-//     }
-// );
-
-// export const reportBookingIssue = createAsyncThunk(
-//     'booking/reportBookingIssue',
-//     async ({ booking_id, reason }, { rejectWithValue }) => {
-//         try {
-//             const res = await authInstance.post('api/bookings/report_issue', { booking_id, reason });
-//             return res.status ? booking_id : rejectWithValue(res.message);
-//         } catch (error) {
-//             return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
-//         }
-//     }
-// );
-
-// const bookingSlice = createSlice({
-//     name: 'booking',
-//     initialState: {
-//         providerBookings: [],
-//         customerBookings: [],
-//         isLoading: false,
-//         error: null,
-//     },
-//     reducers: {
-//         clearBookingState: (state) => {
-//             state.providerBookings = [];
-//             state.isLoading = false;
-//             state.error = null;
-//         }
-//     },
-//     extraReducers: (builder) => {
-//         builder
-//             // Fetch Provider Bookings
-//             .addCase(fetchProviderBookings.pending, (state) => {
-//                 state.isLoading = true;
-//                 state.error = null;
-//             })
-//             .addCase(fetchProviderBookings.fulfilled, (state, action) => {
-//                 state.isLoading = false;
-//                 state.providerBookings = action.payload || [];
-//             })
-//             .addCase(fetchProviderBookings.rejected, (state, action) => {
-//                 state.isLoading = false;
-//                 state.error = action.payload;
-//             })
-//             // Update Booking Status
-//             .addCase(updateBookingStatusThunk.fulfilled, (state, action) => {
-//                 const { booking_id, status } = action.payload;
-//                 // Cập nhật ngay trong local state nếu cần, hoặc dựa vào việc fetch lại từ component
-//             })
-//             // Fetch Customer Bookings
-//             .addCase(fetchCustomerBookings.pending, (state) => {
-//                 state.isLoading = true;
-//             })
-//             .addCase(fetchCustomerBookings.fulfilled, (state, action) => {
-//                 state.isLoading = false;
-//                 state.customerBookings = action.payload || [];
-//             })
-//             .addCase(fetchCustomerBookings.rejected, (state, action) => {
-//                 state.isLoading = false;
-//                 state.error = action.payload;
-//             });
-//     },
-// });
-
-// export const { clearBookingState } = bookingSlice.actions;
-// export default bookingSlice.reducer;
-
-
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { authInstance } from '../../utils/api';
 
-// Thunk lấy danh sách đơn đặt lịch của provider theo trạng thái
+const errorMessage = (error) =>
+    error?.response?.data?.message ||
+    error?.message ||
+    'Lỗi kết nối máy chủ.';
+
 export const fetchProviderBookings = createAsyncThunk(
     'booking/fetchProviderBookings',
     async (status = 'pending', { rejectWithValue }) => {
         try {
-            const res = await authInstance.get(`api/bookings/provider_list?status=${status}`);
-            return res.status ? res.data : rejectWithValue(res.message);
+            const response = await authInstance.get('/api/bookings/provider_list', {
+                params: { status },
+            });
+            return response?.status
+                ? (Array.isArray(response.data) ? response.data : [])
+                : rejectWithValue(response?.message || 'Không thể tải danh sách đơn.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(errorMessage(error));
         }
     }
 );
 
-// Thunk cập nhật trạng thái đơn (Accept/Deny)
 export const updateBookingStatusThunk = createAsyncThunk(
     'booking/updateBookingStatus',
     async ({ booking_id, status }, { rejectWithValue }) => {
         try {
-            const res = await authInstance.post('api/bookings/update_status', { booking_id, status });
-            return res.status ? { booking_id, status } : rejectWithValue(res.message);
+            const response = await authInstance.post('/api/bookings/update_status', {
+                booking_id,
+                status,
+            });
+            return response?.status
+                ? { booking_id, status, message: response.message }
+                : rejectWithValue(response?.message || 'Không thể cập nhật đơn.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(errorMessage(error));
         }
     }
 );
 
-// Thunk lấy lịch sử đặt lịch của khách hàng
 export const fetchCustomerBookings = createAsyncThunk(
     'booking/fetchCustomerBookings',
     async (_, { rejectWithValue }) => {
         try {
-            const res = await authInstance.get('api/bookings/customer_list');
-            return res.status ? res.data : rejectWithValue(res.message);
+            const response = await authInstance.get('/api/bookings/customer_list');
+            return response?.status
+                ? (Array.isArray(response.data) ? response.data : [])
+                : rejectWithValue(response?.message || 'Không thể tải lịch sử đặt dịch vụ.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(errorMessage(error));
         }
     }
 );
 
-// Thunk khách hàng hủy đơn
 export const cancelCustomerBooking = createAsyncThunk(
     'booking/cancelCustomerBooking',
-    async (booking_id, { rejectWithValue }) => {
+    async ({ booking_id, reason_code = 'customer_request', note = '' }, { rejectWithValue }) => {
         try {
-            const res = await authInstance.post('api/bookings/cancel', { booking_id });
-            return res.status ? booking_id : rejectWithValue(res.message);
+            const response = await authInstance.post('/api/bookings/cancel', {
+                booking_id,
+                reason_code,
+                note,
+            });
+            return response?.status
+                ? { booking_id, message: response.message }
+                : rejectWithValue(response?.message || 'Không thể hủy đơn.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(errorMessage(error));
         }
     }
 );
 
-// Thunk lấy chi tiết 1 booking (Trả thẳng về đối tượng data bên trong)
+
+export const cancelProviderBooking = createAsyncThunk(
+    'booking/cancelProviderBooking',
+    async ({ booking_id, reason_code = 'provider_request', note = '' }, { rejectWithValue }) => {
+        try {
+            const response = await authInstance.post('/api/bookings/cancel', {
+                booking_id,
+                reason_code,
+                note,
+            });
+            return response?.status
+                ? { booking_id, message: response.message }
+                : rejectWithValue(response?.message || 'Không thể hủy đơn.');
+        } catch (error) {
+            return rejectWithValue(errorMessage(error));
+        }
+    }
+);
+
 export const fetchBookingDetail = createAsyncThunk(
     'booking/fetchBookingDetail',
     async (booking_id, { rejectWithValue }) => {
         try {
-            const res = await authInstance.get(`api/bookings/detail?booking_id=${booking_id}`);
-            // console.log('fetchBookingDetail API response:', res);
-            return res.status ? res.data : rejectWithValue(res.data.message);
+            const response = await authInstance.get('/api/bookings/detail', {
+                params: { booking_id },
+            });
+            return response?.status
+                ? response.data
+                : rejectWithValue(response?.message || 'Không thể tải chi tiết đơn.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(errorMessage(error));
         }
     }
 );
 
+// Existing API path is named customer_finish, but backend correctly authorizes Provider only.
 export const customerFinishBooking = createAsyncThunk(
-    'booking/customerFinishBooking',
+    'booking/providerCompleteBooking',
     async (booking_id, { rejectWithValue }) => {
         try {
-            const res = await authInstance.post('api/bookings/customer_finish', { booking_id });
-            return res.status ? res.data : rejectWithValue(res.message);
+            const response = await authInstance.post('/api/bookings/customer_finish', {
+                booking_id,
+            });
+            return response?.status
+                ? { booking_id, data: response.data, message: response.message }
+                : rejectWithValue(response?.message || 'Không thể hoàn thành dịch vụ.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(errorMessage(error));
+        }
+    }
+);
+
+export const submitCustomerPayment = createAsyncThunk(
+    'booking/submitCustomerPayment',
+    async ({ booking_id, payment_method, actual_amount, note = '', bill_image = null }, { rejectWithValue }) => {
+        try {
+            const formData = new FormData();
+            formData.append('booking_id', String(booking_id));
+            formData.append('status', 'payment_submitted');
+            formData.append('payment_method', payment_method);
+            formData.append('actual_amount', String(actual_amount));
+            formData.append('note', note);
+
+            if (bill_image) {
+                const filename = bill_image.split('/').pop() || 'service-image.jpg';
+                const match = /\.(\w+)$/.exec(filename);
+                const extension = match?.[1]?.toLowerCase() || 'jpg';
+
+                formData.append('bill_image', {
+                    uri: bill_image,
+                    name: filename,
+                    type: extension === 'jpg'
+                        ? 'image/jpeg'
+                        : `image/${extension}`,
+                });
+            }
+            
+            const response = await authInstance.post(
+                '/api/bookings/update_status',
+                formData
+            );
+
+            return response?.status
+                ? { booking_id, message: response.message }
+                : rejectWithValue(response?.message || 'Không thể gửi thông tin thanh toán.');
+        } catch (error) {
+            return rejectWithValue(errorMessage(error));
         }
     }
 );
@@ -242,96 +166,135 @@ export const providerConfirmPayment = createAsyncThunk(
     'booking/providerConfirmPayment',
     async (booking_id, { rejectWithValue }) => {
         try {
-            const res = await authInstance.post('api/bookings/provider_confirm_payment', { booking_id });
-            return res.status ? booking_id : rejectWithValue(res.message);
+            const response = await authInstance.post('/api/bookings/provider_confirm_payment', {
+                booking_id,
+            });
+            return response?.status
+                ? { booking_id, message: response.message }
+                : rejectWithValue(response?.message || 'Không thể xác nhận thanh toán.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(errorMessage(error));
         }
     }
 );
 
 export const reportBookingIssue = createAsyncThunk(
     'booking/reportBookingIssue',
-    async ({ booking_id, reason }, { rejectWithValue }) => {
+    async ({ booking_id, report_type = 'other', reason_code, note = '' }, { rejectWithValue }) => {
         try {
-            const res = await authInstance.post('api/bookings/report_issue', { booking_id, reason });
-            return res.status ? booking_id : rejectWithValue(res.message);
+            const response = await authInstance.post('/api/bookings/report_issue', {
+                booking_id,
+                report_type,
+                reason_code,
+                note,
+            });
+            return response?.status
+                ? { booking_id, message: response.message }
+                : rejectWithValue(response?.message || 'Không thể gửi báo cáo.');
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Lỗi kết nối server');
+            return rejectWithValue(errorMessage(error));
         }
     }
 );
 
+const initialState = {
+    providerBookings: [],
+    customerBookings: [],
+    currentBooking: null,
+    isLoading: false,
+    actionLoading: false,
+    error: null,
+};
+
 const bookingSlice = createSlice({
     name: 'booking',
-    initialState: {
-        providerBookings: [],
-        customerBookings: [],
-        currentBooking: null, // Bổ sung để màn hình detail nhận diện
-        isLoading: false,     // Dùng cho fetch list / detail chung
-        actionLoading: false, // Dùng cho các nút bấm hành động (Accept, Confirm Payment...)
-        error: null,
-    },
+    initialState,
     reducers: {
-        clearBookingState: (state) => {
-            state.providerBookings = [];
-            state.currentBooking = null;
-            state.isLoading = false;
-            state.actionLoading = false;
-            state.error = null;
-        }
+        clearBookingState: () => initialState,
     },
     extraReducers: (builder) => {
         builder
-            // Fetch Provider Bookings
+            .addCase('auth/logoutUser/fulfilled', () => initialState)
             .addCase(fetchProviderBookings.pending, (state) => {
                 state.isLoading = true;
                 state.error = null;
             })
             .addCase(fetchProviderBookings.fulfilled, (state, action) => {
                 state.isLoading = false;
-                state.providerBookings = action.payload || [];
+                state.providerBookings = action.payload;
             })
             .addCase(fetchProviderBookings.rejected, (state, action) => {
                 state.isLoading = false;
                 state.error = action.payload;
             })
-
-            // Fetch Booking Detail
+            .addCase(fetchCustomerBookings.pending, (state) => {
+                state.isLoading = true;
+                state.error = null;
+            })
+            .addCase(fetchCustomerBookings.fulfilled, (state, action) => {
+                state.isLoading = false;
+                state.customerBookings = action.payload;
+            })
+            .addCase(fetchCustomerBookings.rejected, (state, action) => {
+                state.isLoading = false;
+                state.error = action.payload;
+            })
             .addCase(fetchBookingDetail.pending, (state) => {
                 state.isLoading = true;
                 state.error = null;
             })
             .addCase(fetchBookingDetail.fulfilled, (state, action) => {
                 state.isLoading = false;
-                state.currentBooking = action.payload; // Lưu chi tiết đơn vào đây
+                state.currentBooking = action.payload;
             })
             .addCase(fetchBookingDetail.rejected, (state, action) => {
                 state.isLoading = false;
                 state.error = action.payload;
             })
-
-            // Action Loading chung cho các thao tác nút bấm (Accept, Xác nhận thanh toán)
-            .addCase(updateBookingStatusThunk.pending, (state) => { state.actionLoading = true; })
-            .addCase(updateBookingStatusThunk.fulfilled, (state) => { state.actionLoading = false; })
-            .addCase(updateBookingStatusThunk.rejected, (state) => { state.actionLoading = false; })
-
-            .addCase(providerConfirmPayment.pending, (state) => { state.actionLoading = true; })
-            .addCase(providerConfirmPayment.fulfilled, (state) => { state.actionLoading = false; })
-            .addCase(providerConfirmPayment.rejected, (state) => { state.actionLoading = false; })
-
-            // Fetch Customer Bookings
-            .addCase(fetchCustomerBookings.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(fetchCustomerBookings.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.customerBookings = action.payload || [];
-            })
-            .addCase(fetchCustomerBookings.rejected, (state, action) => {
-                state.isLoading = false;
-                state.error = action.payload;
-            });
+            .addMatcher(
+                (action) => [
+                    updateBookingStatusThunk,
+                    cancelCustomerBooking,
+                    cancelProviderBooking,
+                    customerFinishBooking,
+                    submitCustomerPayment,
+                    providerConfirmPayment,
+                    reportBookingIssue,
+                ].some((thunk) => thunk.pending.match(action)),
+                (state) => {
+                    state.actionLoading = true;
+                    state.error = null;
+                }
+            )
+            .addMatcher(
+                (action) => [
+                    updateBookingStatusThunk,
+                    cancelCustomerBooking,
+                    cancelProviderBooking,
+                    customerFinishBooking,
+                    submitCustomerPayment,
+                    providerConfirmPayment,
+                    reportBookingIssue,
+                ].some((thunk) => thunk.fulfilled.match(action)),
+                (state) => {
+                    state.actionLoading = false;
+                }
+            )
+            .addMatcher(
+                (action) => [
+                    updateBookingStatusThunk,
+                    cancelCustomerBooking,
+                    cancelProviderBooking,
+                    customerFinishBooking,
+                    submitCustomerPayment,
+                    providerConfirmPayment,
+                    reportBookingIssue,
+                ].some((thunk) => thunk.rejected.match(action)),
+                (state, action) => {
+                    state.actionLoading = false;
+                    state.error = action.payload || action.error?.message;
+                }
+            );
     },
 });
 

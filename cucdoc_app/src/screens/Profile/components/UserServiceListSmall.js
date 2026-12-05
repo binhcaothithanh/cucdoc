@@ -29,16 +29,15 @@ export default function UserServiceListSmall({
     const serviceList = services || [];
 
     useEffect(() => {
-        if (userInfo?.id) {
-            dispatch(fetchServices(userInfo.id));
+        if (userInfo?.role === 'provider' && userInfo?.id) {
+            dispatch(fetchServices());
         }
-    }, [dispatch, userInfo?.id]);
+    }, [dispatch, userInfo?.id, userInfo?.role]);
 
     const handleAddService = () => {
         navigation.navigate('AddService', { service: null });
     };
     // console.log('UserServiceList - isInTab:', isInTab);
-    console.log('UserServiceList - serviceList:', serviceList);
     const renderHeader = () => (
         <View style={Styles.actionWrapper}>
             <CustomButton
@@ -71,7 +70,7 @@ export default function UserServiceListSmall({
 
     return (
         <View style={Styles.screenContainer}>
-            {renderHeader()}
+            {userInfo?.status !== 'banned' ? renderHeader() : null}
             <FlatList
                 data={serviceList}
                 keyExtractor={(item) => String(item.id)}

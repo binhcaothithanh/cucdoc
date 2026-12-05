@@ -11,8 +11,9 @@ export const Styles = StyleSheet.create({
     },
     screenContainer: {
         paddingHorizontal: 10,
-        paddingBottom: 24,
+        // paddingBottom: 24,
         flex: 1,
+        // backgroundColor: 'aqua',
     },
     openModalBtn: {
         backgroundColor: '#007AFF',
@@ -154,6 +155,8 @@ export const Styles = StyleSheet.create({
     },
     sectionCard: { backgroundColor: '#fff', borderRadius: 10, padding: 15, borderWidth: 1, borderColor: '#eee', paddingBottom: 500 },
     sectionTitle: { fontSize: 16, fontWeight: 'bold', color: '#007AFF', marginBottom: 10 },
-
+screenListContent: { 
+    // backgroundColor: 'yellow', paddingBottom: 0 
+},
 
 });
