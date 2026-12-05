@@ -98,6 +98,8 @@ authInstance.interceptors.request.use(
         console.log(
             `[Auth API] ${config.method?.toUpperCase()} ${config.url}`
         );
+
+        console.log('Request param:', config.params);
         return config;
     },
     (error) => Promise.reject(error)

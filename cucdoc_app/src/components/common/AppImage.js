@@ -112,7 +112,7 @@ export default function AppImage({
         ...restImageProps
     } = imageProps;
     
-    // console.log('imageUri:', imageUri);
+    console.log('imageUri in AppImage:', imageUri);
     return (
         <View style={[styles.container, style]}>
             {imageUri ? (

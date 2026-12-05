@@ -1,4 +1,401 @@
-import React, { useCallback, useState } from 'react';
+
+// import React, { useCallback, useState } from 'react';
+// import {
+//     View,
+//     Text,
+//     FlatList,
+//     TouchableOpacity,
+//     Alert,
+//     ActivityIndicator,
+//     RefreshControl,
+//     Modal,
+//     TextInput,
+//     ScrollView,
+// } from 'react-native';
+
+// import AppImage from '../../components/common/AppImage';
+// import useAppImagePicker from '../../hooks/useAppImagePicker';
+
+// import { useDispatch, useSelector } from 'react-redux';
+// import { useFocusEffect } from '@react-navigation/native';
+// import SafeAreaContainer from '../../components/common/SafeAreaContainer';
+// import {
+//     fetchCustomerBookings,
+//     fetchBookingDetail,
+//     cancelCustomerBooking,
+//     submitCustomerPayment,
+// } from '../../store/slices/bookingSlice';
+// import { styles as Styles, COLORS } from './Style';
+
+// const money = (value) => `${Number(value || 0).toLocaleString('vi-VN')} VNĐ`;
+
+// const STATUS_LABELS = {
+//     pending: 'Chờ Provider phản hồi',
+//     accepted: 'Đã được chấp nhận',
+//     in_progress: 'Đang thực hiện',
+//     awaiting_payment: 'Chờ thanh toán',
+//     payment_submitted: 'Chờ Provider xác nhận tiền',
+//     payment_disputed: 'Thanh toán đang tranh chấp',
+//     completed: 'Hoàn tất',
+//     rejected: 'Provider đã từ chối',
+//     cancelled: 'Đã hủy',
+// };
+
+// export default function CustomerBookingsScreen() {
+//     const dispatch = useDispatch();
+//     const { customerBookings = [], isLoading, actionLoading } = useSelector(
+//         (state) => state.booking
+//     );
+
+//     const [isRefreshing, setIsRefreshing] = useState(false);
+//     const [cancellingId, setCancellingId] = useState(null);
+//     const [paymentBooking, setPaymentBooking] = useState(null);
+//     const [paymentMethod, setPaymentMethod] = useState('bank_transfer');
+//     const [actualAmount, setActualAmount] = useState('');
+//     const [paymentNote, setPaymentNote] = useState('');
+
+//     const {
+//         imageUri: postImage,
+//         setImageUri: setPostImage,
+//         pickImage,
+//         isPicking,
+//     } = useAppImagePicker({
+//         allowsEditing: false,
+//         quality: 0.9,
+//         selectionLimit: 1,
+//     });
+
+//     const [isOpeningPayment, setIsOpeningPayment] = useState(false);
+
+//     const loadBookings = useCallback(() => {
+//         dispatch(fetchCustomerBookings());
+//     }, [dispatch]);
+
+//     useFocusEffect(
+//         useCallback(() => {
+//             loadBookings();
+//         }, [loadBookings])
+//     );
+
+//     const handleRefresh = async () => {
+//         setIsRefreshing(true);
+//         await dispatch(fetchCustomerBookings());
+//         setIsRefreshing(false);
+//     };
+
+//     const handleCancel = (bookingId) => {
+//         Alert.alert(
+//             'Xác nhận hủy',
+//             'Bạn có chắc chắn muốn gửi yêu cầu hủy đơn này không?',
+//             [
+//                 { text: 'Không', style: 'cancel' },
+//                 {
+//                     text: 'Đồng ý hủy',
+//                     style: 'destructive',
+//                     onPress: async () => {
+//                         setCancellingId(bookingId);
+//                         const result = await dispatch(cancelCustomerBooking({
+//                             booking_id: bookingId,
+//                             reason_code: 'customer_request',
+//                         }));
+//                         setCancellingId(null);
+
+//                         if (cancelCustomerBooking.fulfilled.match(result)) {
+//                             Alert.alert('Thành công', 'Đã hủy đơn.');
+//                             loadBookings();
+//                         } else {
+//                             Alert.alert('Không thể hủy', result.payload || 'Đơn không thể hủy ở trạng thái hiện tại.');
+//                         }
+//                     },
+//                 },
+//             ]
+//         );
+//     };
+
+//     const openPayment = async (booking) => {
+//         setIsOpeningPayment(true);
+//         const result = await dispatch(fetchBookingDetail(booking.id));
+//         setIsOpeningPayment(false);
+
+//         if (!fetchBookingDetail.fulfilled.match(result)) {
+//             Alert.alert('Lỗi', result.payload || 'Không thể tải thông tin thanh toán.');
+//             return;
+//         }
+
+//         setPaymentBooking(result.payload);
+//         setPaymentMethod('bank_transfer');
+//         setActualAmount(String(booking.total_price || ''));
+//         setPaymentNote('');
+//         setPostImage(null);
+//     };
+
+//     const handleSubmitPayment = async () => {
+//         const amount = Number(actualAmount);
+//         if (!Number.isFinite(amount) || amount <= 0) {
+//             Alert.alert('Số tiền không hợp lệ', 'Vui lòng nhập số tiền đã thanh toán.');
+//             return;
+//         }
+
+//         const result = await dispatch(submitCustomerPayment({
+//             booking_id: paymentBooking.id,
+//             payment_method: paymentMethod,
+//             actual_amount: amount,
+//             note: paymentNote.trim(),
+//             bill_image: postImage,
+//         }));
+
+//         if (submitCustomerPayment.fulfilled.match(result)) {
+//             setPaymentBooking(null);
+//             setPostImage(null);
+
+//             Alert.alert(
+//                 'Đã gửi thanh toán',
+//                 'Provider sẽ kiểm tra và xác nhận khoản thanh toán của bạn.'
+//             );
+
+//             loadBookings();
+//         } else {
+//             Alert.alert(
+//                 'Không thể gửi thanh toán',
+//                 result.payload || 'Vui lòng thử lại.'
+//             );
+//         }
+//     };
+
+//     const renderBooking = ({ item }) => (
+//         <View style={Styles.bookingCard}>
+//             <View style={Styles.cardHeaderRow}>
+//                 <Text style={Styles.serviceTitle}>
+//                     {item.service_title || 'Dịch vụ'}
+//                 </Text>
+//                 <Text style={Styles.statusText}>
+//                     {STATUS_LABELS[item.status] || item.status}
+//                 </Text>
+//             </View>
+
+//             <Text style={Styles.providerText}>
+//                 Provider: {item.provider_name || item.provider_phone || 'Chưa có thông tin'}
+//             </Text>
+//             <Text style={Styles.priceText}>
+//                 Giá đã chốt: {money(item.total_price)}
+//             </Text>
+//             {!!item.note && (
+//                 <Text style={Styles.noteText}>
+//                     Ghi chú: {item.note}
+//                 </Text>
+//             )}
+
+//             {item.status === 'awaiting_payment' && (
+//                 <TouchableOpacity
+//                     style={Styles.payButton}
+//                     onPress={() => openPayment(item)}
+//                     disabled={isOpeningPayment}
+//                 >
+//                     {isOpeningPayment ? (
+//                         <ActivityIndicator color={COLORS.white} />
+//                     ) : (
+//                         <Text style={Styles.payButtonText}>Thanh toán</Text>
+//                     )}
+//                 </TouchableOpacity>
+//             )}
+
+//             {item.status === 'payment_submitted' && (
+//                 <Text style={Styles.paymentSubmittedText}>
+//                     Đã gửi thông tin thanh toán. Đang chờ Provider xác nhận.
+//                 </Text>
+//             )}
+
+//             {item.status === 'payment_disputed' && (
+//                 <Text style={Styles.paymentDisputedText}>
+//                     Có tranh chấp thanh toán. Vui lòng chờ bộ phận hỗ trợ xử lý.
+//                 </Text>
+//             )}
+
+//             {['pending', 'accepted'].includes(item.status) && (
+//                 <TouchableOpacity
+//                     style={Styles.cancelBookingButton}
+//                     onPress={() => handleCancel(item.id)}
+//                     disabled={cancellingId === item.id}
+//                 >
+//                     {cancellingId === item.id ? (
+//                         <ActivityIndicator color={COLORS.danger} />
+//                     ) : (
+//                         <Text style={Styles.cancelBookingButtonText}>Yêu cầu hủy đơn</Text>
+//                     )}
+//                 </TouchableOpacity>
+//             )}
+//         </View>
+//     );
+
+//     return (
+//         <SafeAreaContainer style={Styles.screenContainer}>
+//             <View style={Styles.contentContainer}>
+//                 <Text style={Styles.screenTitle}>
+//                     Đơn dịch vụ của tôi
+//                 </Text>
+
+//                 {isLoading && !isRefreshing ? (
+//                     <View style={Styles.loadingContainer}>
+//                         <ActivityIndicator size="large" color={COLORS.blue} />
+//                     </View>
+//                 ) : (
+//                     <FlatList
+//                         data={customerBookings}
+//                         keyExtractor={(item) => String(item.id)}
+//                         renderItem={renderBooking}
+//                         refreshControl={
+//                             <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+//                         }
+//                         ListEmptyComponent={
+//                             <Text style={Styles.emptyListText}>
+//                                 Bạn chưa có yêu cầu dịch vụ nào.
+//                             </Text>
+//                         }
+//                     />
+//                 )}
+//             </View>
+
+//             <Modal
+//                 visible={Boolean(paymentBooking)}
+//                 transparent
+//                 animationType="slide"
+//                 onRequestClose={() => setPaymentBooking(null)}
+//             >
+//                 <View style={Styles.modalOverlay}>
+//                     <View style={Styles.modalSheet}>
+//                         <ScrollView keyboardShouldPersistTaps="handled">
+//                             <Text style={Styles.modalTitle}>
+//                                 Thanh toán đơn #{paymentBooking?.id}
+//                             </Text>
+
+//                             {paymentMethod === 'bank_transfer' && (
+//                                 <View style={Styles.bankInfoBox}>
+//                                     <Text style={Styles.bankInfoTitle}>Thông tin nhận chuyển khoản</Text>
+//                                     <Text>Ngân hàng: {paymentBooking?.bank_name || 'Chưa cập nhật'}</Text>
+//                                     <Text>Số tài khoản: {paymentBooking?.bank_account_number || 'Chưa cập nhật'}</Text>
+//                                     <Text>Chủ tài khoản: {paymentBooking?.bank_account_holder || 'Chưa cập nhật'}</Text>
+//                                 </View>
+//                             )}
+
+//                             <Text style={Styles.fieldLabel}>Phương thức thanh toán</Text>
+//                             <View style={Styles.methodRow}>
+//                                 {[
+//                                     { value: 'bank_transfer', label: 'Chuyển khoản' },
+//                                     { value: 'cash', label: 'Tiền mặt' },
+//                                 ].map((option) => {
+//                                     const isSelected = paymentMethod === option.value;
+//                                     return (
+//                                         <TouchableOpacity
+//                                             key={option.value}
+//                                             onPress={() => setPaymentMethod(option.value)}
+//                                             style={[
+//                                                 Styles.methodOption,
+//                                                 option.value === 'bank_transfer' && Styles.methodOptionSpacer,
+//                                                 isSelected && Styles.methodOptionActive,
+//                                             ]}
+//                                         >
+//                                             <Text
+//                                                 style={[
+//                                                     Styles.methodOptionText,
+//                                                     isSelected && Styles.methodOptionTextActive,
+//                                                 ]}
+//                                             >
+//                                                 {option.label}
+//                                             </Text>
+//                                         </TouchableOpacity>
+//                                     );
+//                                 })}
+//                             </View>
+
+//                             <Text style={Styles.fieldLabel}>Số tiền thực tế đã thanh toán</Text>
+//                             <TextInput
+//                                 value={actualAmount}
+//                                 onChangeText={setActualAmount}
+//                                 keyboardType="decimal-pad"
+//                                 placeholder="Nhập số tiền"
+//                                 style={Styles.amountInput}
+//                             />
+
+//                             <Text style={Styles.fieldLabel}>Ghi chú (không bắt buộc)</Text>
+//                             <TextInput
+//                                 value={paymentNote}
+//                                 onChangeText={setPaymentNote}
+//                                 placeholder="Ví dụ: nội dung chuyển khoản..."
+//                                 multiline
+//                                 style={Styles.noteInput}
+//                             />
+
+//                             <View style={Styles.billSection}>
+//                                 <Text style={Styles.billSectionLabel}>
+//                                     Ảnh biên lai thanh toán
+//                                 </Text>
+
+//                                 <TouchableOpacity
+//                                     onPress={pickImage}
+//                                     disabled={isPicking}
+//                                     style={Styles.uploadBox}
+//                                 >
+//                                     {isPicking ? (
+//                                         <ActivityIndicator color={COLORS.blue} />
+//                                     ) : (
+//                                         <Text style={Styles.uploadBoxText}>
+//                                             {postImage ? 'Chọn ảnh khác' : '＋ Chọn ảnh biên lai'}
+//                                         </Text>
+//                                     )}
+//                                 </TouchableOpacity>
+
+//                                 {postImage ? (
+//                                     <View style={Styles.billPreviewContainer}>
+//                                         <AppImage
+//                                             imagePath={postImage}
+//                                             type="booking_payment"
+//                                             style={Styles.billImage}
+//                                             contentFit="contain"
+//                                         />
+
+//                                         <TouchableOpacity
+//                                             onPress={() => setPostImage(null)}
+//                                             style={Styles.removeImageButton}
+//                                         >
+//                                             <Text style={Styles.removeImageText}>
+//                                                 Xóa ảnh đã chọn
+//                                             </Text>
+//                                         </TouchableOpacity>
+//                                     </View>
+//                                 ) : (
+//                                     <Text style={Styles.billHintText}>
+//                                         Bạn có thể gửi ảnh biên lai để Provider đối chiếu thanh toán.
+//                                     </Text>
+//                                 )}
+//                             </View>
+
+//                             <TouchableOpacity
+//                                 onPress={handleSubmitPayment}
+//                                 disabled={actionLoading}
+//                                 style={Styles.submitPaymentButton}
+//                             >
+//                                 {actionLoading ? (
+//                                     <ActivityIndicator color={COLORS.white} />
+//                                 ) : (
+//                                     <Text style={Styles.submitPaymentButtonText}>Gửi thông tin thanh toán</Text>
+//                                 )}
+//                             </TouchableOpacity>
+
+//                             <TouchableOpacity
+//                                 onPress={() => setPaymentBooking(null)}
+//                                 style={Styles.closeModalButton}
+//                             >
+//                                 <Text style={Styles.closeModalText}>Đóng</Text>
+//                             </TouchableOpacity>
+//                         </ScrollView>
+//                     </View>
+//                 </View>
+//             </Modal>
+//         </SafeAreaContainer>
+//     );
+// }
+
+import React, { useCallback, useMemo, useState } from 'react';
 import {
     View,
     Text,
@@ -13,6 +410,7 @@ import {
 } from 'react-native';
 
 import AppImage from '../../components/common/AppImage';
+import CustomPicker from '../../components/common/CustomPicker';
 import useAppImagePicker from '../../hooks/useAppImagePicker';
 
 import { useDispatch, useSelector } from 'react-redux';
@@ -24,8 +422,22 @@ import {
     cancelCustomerBooking,
     submitCustomerPayment,
 } from '../../store/slices/bookingSlice';
+import { styles as Styles, COLORS } from './Style';
 
 const money = (value) => `${Number(value || 0).toLocaleString('vi-VN')} VNĐ`;
+
+const STATUS_OPTIONS = [
+    { value: 'all', label: 'Tất cả trạng thái' },
+    { value: 'pending', label: 'Chờ Provider phản hồi' },
+    { value: 'accepted', label: 'Đã được chấp nhận' },
+    { value: 'in_progress', label: 'Đang thực hiện' },
+    { value: 'awaiting_payment', label: 'Chờ thanh toán' },
+    { value: 'payment_submitted', label: 'Chờ Provider xác nhận tiền' },
+    { value: 'payment_disputed', label: 'Thanh toán đang tranh chấp' },
+    { value: 'completed', label: 'Hoàn tất' },
+    { value: 'rejected', label: 'Provider đã từ chối' },
+    { value: 'cancelled', label: 'Đã hủy' },
+];
 
 const STATUS_LABELS = {
     pending: 'Chờ Provider phản hồi',
@@ -39,12 +451,35 @@ const STATUS_LABELS = {
     cancelled: 'Đã hủy',
 };
 
-export default function CustomerBookingsScreen() {
+const getStatusStyle = (status) => {
+    switch (status) {
+        case 'pending':
+            return Styles.statusPending;
+        case 'accepted':
+        case 'in_progress':
+            return Styles.statusActive;
+        case 'awaiting_payment':
+        case 'payment_submitted':
+            return Styles.statusPayment;
+        case 'completed':
+            return Styles.statusCompleted;
+        case 'rejected':
+        case 'cancelled':
+            return Styles.statusMuted;
+        case 'payment_disputed':
+            return Styles.statusDisputed;
+        default:
+            return Styles.statusCompleted;
+    }
+};
+
+export default function CustomerBookingsScreen({navigation}) {
     const dispatch = useDispatch();
     const { customerBookings = [], isLoading, actionLoading } = useSelector(
         (state) => state.booking
     );
 
+    const [filterStatus, setFilterStatus] = useState('all');
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [cancellingId, setCancellingId] = useState(null);
     const [paymentBooking, setPaymentBooking] = useState(null);
@@ -66,8 +501,8 @@ export default function CustomerBookingsScreen() {
     const [isOpeningPayment, setIsOpeningPayment] = useState(false);
 
     const loadBookings = useCallback(() => {
-        dispatch(fetchCustomerBookings());
-    }, [dispatch]);
+        dispatch(fetchCustomerBookings(filterStatus));
+    }, [dispatch, filterStatus]);
 
     useFocusEffect(
         useCallback(() => {
@@ -77,9 +512,18 @@ export default function CustomerBookingsScreen() {
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
-        await dispatch(fetchCustomerBookings());
+        await dispatch(fetchCustomerBookings(filterStatus));
         setIsRefreshing(false);
     };
+
+    const handleStatusChange = (nextStatus) => {
+        setFilterStatus(nextStatus);
+    };
+
+    const filteredBookings = useMemo(() => {
+        if (filterStatus === 'all') return customerBookings;
+        return customerBookings.filter((item) => item.status === filterStatus);
+    }, [customerBookings, filterStatus]);
 
     const handleCancel = (bookingId) => {
         Alert.alert(
@@ -124,37 +568,8 @@ export default function CustomerBookingsScreen() {
         setPaymentMethod('bank_transfer');
         setActualAmount(String(booking.total_price || ''));
         setPaymentNote('');
-        setBillImage(null);
+        setPostImage(null);
     };
-
-    // const pickBillImage = async () => {
-    //     try {
-    //         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    //         if (!permission.granted) {
-    //             Alert.alert('Quyền truy cập', 'Ứng dụng cần quyền truy cập thư viện ảnh.');
-    //             return;
-    //         }
-
-    //         const result = await ImagePicker.launchImageLibraryAsync({
-    //             mediaTypes: ['images'],
-    //             allowsEditing: false,
-    //             quality: 0.85,
-    //             selectionLimit: 1,
-    //             ...(ImagePicker.UIImagePickerPreferredAssetRepresentationMode
-    //                 ? {
-    //                     preferredAssetRepresentationMode:
-    //                         ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-    //                 }
-    //                 : {}),
-    //         });
-
-    //         if (!result.canceled && result.assets?.length) {
-    //             setBillImage(result.assets[0]);
-    //         }
-    //     } catch (error) {
-    //         Alert.alert('Lỗi', 'Không thể chọn ảnh biên lai.');
-    //     }
-    // };
 
     const handleSubmitPayment = async () => {
         const amount = Number(actualAmount);
@@ -189,88 +604,175 @@ export default function CustomerBookingsScreen() {
         }
     };
 
-    const renderBooking = ({ item }) => (
-        <View style={{ backgroundColor: '#fff', padding: 15, borderRadius: 10, marginBottom: 12 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#222', flex: 1, marginRight: 8 }}>
+    // const renderBooking = ({ item }) => (
+    //     <View style={Styles.bookingCard}>
+    //         <View style={Styles.cardHeaderRow}>
+    //             <Text style={Styles.serviceTitle} numberOfLines={1}>
+    //                 {item.service_title || 'Dịch vụ'}
+    //             </Text>
+    //             <Text style={[Styles.customerStatusText, getStatusStyle(item.status)]}>
+    //                 {STATUS_LABELS[item.status] || item.status}
+    //             </Text>
+    //         </View>
+
+    //         <Text style={Styles.providerText}>
+    //             Provider: {item.provider_name || item.provider_phone || 'Chưa có thông tin'}
+    //         </Text>
+    //         <Text style={Styles.priceText}>
+    //             Giá đã chốt: {money(item.total_price)}
+    //         </Text>
+    //         {!!item.note && (
+    //             <Text style={Styles.noteText}>
+    //                 Ghi chú: {item.note}
+    //             </Text>
+    //         )}
+
+    //         {item.status === 'awaiting_payment' && (
+    //             <TouchableOpacity
+    //                 style={Styles.payButton}
+    //                 onPress={() => openPayment(item)}
+    //                 disabled={isOpeningPayment}
+    //             >
+    //                 {isOpeningPayment ? (
+    //                     <ActivityIndicator color={COLORS.white} />
+    //                 ) : (
+    //                     <Text style={Styles.payButtonText}>Thanh toán</Text>
+    //                 )}
+    //             </TouchableOpacity>
+    //         )}
+
+    //         {item.status === 'payment_submitted' && (
+    //             <Text style={Styles.paymentSubmittedText}>
+    //                 Đã gửi thông tin thanh toán. Đang chờ Provider xác nhận.
+    //             </Text>
+    //         )}
+
+    //         {item.status === 'payment_disputed' && (
+    //             <Text style={Styles.paymentDisputedText}>
+    //                 Có tranh chấp thanh toán. Vui lòng chờ bộ phận hỗ trợ xử lý.
+    //             </Text>
+    //         )}
+
+    //         {['pending', 'accepted'].includes(item.status) && (
+    //             <TouchableOpacity
+    //                 style={Styles.cancelBookingButton}
+    //                 onPress={() => handleCancel(item.id)}
+    //                 disabled={cancellingId === item.id}
+    //             >
+    //                 {cancellingId === item.id ? (
+    //                     <ActivityIndicator color={COLORS.danger} />
+    //                 ) : (
+    //                     <Text style={Styles.cancelBookingButtonText}>Yêu cầu hủy đơn</Text>
+    //                 )}
+    //             </TouchableOpacity>
+    //         )}
+    //     </View>
+    // );
+const renderBooking = ({ item }) => (
+        <TouchableOpacity
+            style={Styles.bookingCard}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('CustomerBookingDetail', { bookingId: item.id })}
+        >
+            <View style={Styles.cardHeaderRow}>
+                <Text style={Styles.serviceTitle} numberOfLines={1}>
                     {item.service_title || 'Dịch vụ'}
                 </Text>
-                <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#007AFF', maxWidth: '48%', textAlign: 'right' }}>
+                <Text style={[Styles.customerStatusText, getStatusStyle(item.status)]}>
                     {STATUS_LABELS[item.status] || item.status}
                 </Text>
             </View>
 
-            <Text style={{ color: '#555', marginTop: 7 }}>
+            <Text style={Styles.providerText}>
                 Provider: {item.provider_name || item.provider_phone || 'Chưa có thông tin'}
             </Text>
-            <Text style={{ color: '#e63946', fontWeight: 'bold', marginTop: 5 }}>
+            <Text style={Styles.priceText}>
                 Giá đã chốt: {money(item.total_price)}
             </Text>
             {!!item.note && (
-                <Text style={{ color: '#666', fontStyle: 'italic', marginTop: 5 }}>
+                <Text style={Styles.noteText} numberOfLines={2}>
                     Ghi chú: {item.note}
                 </Text>
             )}
 
             {item.status === 'awaiting_payment' && (
                 <TouchableOpacity
-                    style={{ backgroundColor: '#28a745', padding: 11, borderRadius: 7, alignItems: 'center', marginTop: 12 }}
+                    style={Styles.payButton}
                     onPress={() => openPayment(item)}
                     disabled={isOpeningPayment}
                 >
-                    {isOpeningPayment
-                        ? <ActivityIndicator color="#fff" />
-                        : <Text style={{ color: '#fff', fontWeight: 'bold' }}>Thanh toán</Text>}
+                    {isOpeningPayment ? (
+                        <ActivityIndicator color={COLORS.white} />
+                    ) : (
+                        <Text style={Styles.payButtonText}>Thanh toán</Text>
+                    )}
                 </TouchableOpacity>
             )}
 
             {item.status === 'payment_submitted' && (
-                <Text style={{ color: '#856404', marginTop: 10 }}>
+                <Text style={Styles.paymentSubmittedText}>
                     Đã gửi thông tin thanh toán. Đang chờ Provider xác nhận.
                 </Text>
             )}
 
             {item.status === 'payment_disputed' && (
-                <Text style={{ color: '#b42318', marginTop: 10 }}>
+                <Text style={Styles.paymentDisputedText}>
                     Có tranh chấp thanh toán. Vui lòng chờ bộ phận hỗ trợ xử lý.
                 </Text>
             )}
 
             {['pending', 'accepted'].includes(item.status) && (
                 <TouchableOpacity
-                    style={{ borderWidth: 1, borderColor: '#dc3545', padding: 9, borderRadius: 7, alignItems: 'center', marginTop: 10 }}
+                    style={Styles.cancelBookingButton}
                     onPress={() => handleCancel(item.id)}
                     disabled={cancellingId === item.id}
                 >
-                    {cancellingId === item.id
-                        ? <ActivityIndicator color="#dc3545" />
-                        : <Text style={{ color: '#dc3545', fontWeight: '600' }}>Yêu cầu hủy đơn</Text>}
+                    {cancellingId === item.id ? (
+                        <ActivityIndicator color={COLORS.danger} />
+                    ) : (
+                        <Text style={Styles.cancelBookingButtonText}>Yêu cầu hủy đơn</Text>
+                    )}
                 </TouchableOpacity>
             )}
-        </View>
+
+            <Text style={Styles.historyHintText}>
+                Chạm để xem chi tiết đơn dịch vụ →
+            </Text>
+        </TouchableOpacity>
     );
 
     return (
-        <SafeAreaContainer style={{ flex: 1, backgroundColor: '#f8f9fa' }}>
-            <View style={{ flex: 1, padding: 16 }}>
-                <Text style={{ fontSize: 19, fontWeight: 'bold', marginBottom: 15 }}>
+        <SafeAreaContainer style={Styles.screenContainer}>
+            <View style={Styles.historyContainer}>
+                <Text style={Styles.historyScreenTitle}>
                     Đơn dịch vụ của tôi
                 </Text>
 
+                {/* Dropdown lọc ghim cố định phía trên danh sách */}
+                <View style={Styles.filterHeader}>
+                    <CustomPicker
+                        value={filterStatus}
+                        options={STATUS_OPTIONS}
+                        onSelect={handleStatusChange}
+                        placeholder="Tất cả trạng thái"
+                    />
+                </View>
+
                 {isLoading && !isRefreshing ? (
-                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                        <ActivityIndicator size="large" color="#007AFF" />
+                    <View style={Styles.loadingContainer}>
+                        <ActivityIndicator size="large" color={COLORS.blue} />
                     </View>
                 ) : (
                     <FlatList
-                        data={customerBookings}
+                        data={filteredBookings}
                         keyExtractor={(item) => String(item.id)}
                         renderItem={renderBooking}
+                        contentContainerStyle={Styles.historyListContent}
                         refreshControl={
                             <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
                         }
                         ListEmptyComponent={
-                            <Text style={{ textAlign: 'center', color: '#888', marginTop: 40 }}>
+                            <Text style={Styles.emptyListText}>
                                 Bạn chưa có yêu cầu dịch vụ nào.
                             </Text>
                         }
@@ -284,152 +786,131 @@ export default function CustomerBookingsScreen() {
                 animationType="slide"
                 onRequestClose={() => setPaymentBooking(null)}
             >
-                <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-                    <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: '90%', padding: 18 }}>
+                <View style={Styles.modalOverlay}>
+                    <View style={Styles.modalSheet}>
                         <ScrollView keyboardShouldPersistTaps="handled">
-                            <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 12 }}>
+                            <Text style={Styles.modalTitle}>
                                 Thanh toán đơn #{paymentBooking?.id}
                             </Text>
 
                             {paymentMethod === 'bank_transfer' && (
-                                <View style={{ backgroundColor: '#f1f5f9', padding: 12, borderRadius: 8, marginBottom: 14 }}>
-                                    <Text style={{ fontWeight: 'bold', marginBottom: 6 }}>Thông tin nhận chuyển khoản</Text>
+                                <View style={Styles.bankInfoBox}>
+                                    <Text style={Styles.bankInfoTitle}>Thông tin nhận chuyển khoản</Text>
                                     <Text>Ngân hàng: {paymentBooking?.bank_name || 'Chưa cập nhật'}</Text>
                                     <Text>Số tài khoản: {paymentBooking?.bank_account_number || 'Chưa cập nhật'}</Text>
                                     <Text>Chủ tài khoản: {paymentBooking?.bank_account_holder || 'Chưa cập nhật'}</Text>
                                 </View>
                             )}
 
-                            <Text style={{ fontWeight: '600', marginBottom: 6 }}>Phương thức thanh toán</Text>
-                            <View style={{ flexDirection: 'row', marginBottom: 14 }}>
+                            <Text style={Styles.fieldLabel}>Phương thức thanh toán</Text>
+                            <View style={Styles.methodRow}>
                                 {[
                                     { value: 'bank_transfer', label: 'Chuyển khoản' },
                                     { value: 'cash', label: 'Tiền mặt' },
-                                ].map((option) => (
-                                    <TouchableOpacity
-                                        key={option.value}
-                                        onPress={() => setPaymentMethod(option.value)}
-                                        style={{
-                                            flex: 1,
-                                            padding: 11,
-                                            marginRight: option.value === 'bank_transfer' ? 8 : 0,
-                                            borderRadius: 7,
-                                            borderWidth: 1,
-                                            borderColor: paymentMethod === option.value ? '#007AFF' : '#ddd',
-                                            backgroundColor: paymentMethod === option.value ? '#eff6ff' : '#fff',
-                                            alignItems: 'center',
-                                        }}
-                                    >
-                                        <Text style={{ color: paymentMethod === option.value ? '#007AFF' : '#333', fontWeight: '600' }}>
-                                            {option.label}
-                                        </Text>
-                                    </TouchableOpacity>
-                                ))}
+                                ].map((option) => {
+                                    const isSelected = paymentMethod === option.value;
+                                    return (
+                                        <TouchableOpacity
+                                            key={option.value}
+                                            onPress={() => setPaymentMethod(option.value)}
+                                            style={[
+                                                Styles.methodOption,
+                                                option.value === 'bank_transfer' && Styles.methodOptionSpacer,
+                                                isSelected && Styles.methodOptionActive,
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    Styles.methodOptionText,
+                                                    isSelected && Styles.methodOptionTextActive,
+                                                ]}
+                                            >
+                                                {option.label}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
                             </View>
 
-                            <Text style={{ fontWeight: '600', marginBottom: 6 }}>Số tiền thực tế đã thanh toán</Text>
+                            <Text style={Styles.fieldLabel}>Số tiền thực tế đã thanh toán</Text>
                             <TextInput
                                 value={actualAmount}
                                 onChangeText={setActualAmount}
                                 keyboardType="decimal-pad"
                                 placeholder="Nhập số tiền"
-                                style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 7, padding: 11, marginBottom: 12 }}
+                                style={Styles.amountInput}
                             />
 
-                            <Text style={{ fontWeight: '600', marginBottom: 6 }}>Ghi chú (không bắt buộc)</Text>
+                            <Text style={Styles.fieldLabel}>Ghi chú (không bắt buộc)</Text>
                             <TextInput
                                 value={paymentNote}
                                 onChangeText={setPaymentNote}
                                 placeholder="Ví dụ: nội dung chuyển khoản..."
                                 multiline
-                                style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 7, padding: 11, minHeight: 70, textAlignVertical: 'top', marginBottom: 12 }}
+                                style={Styles.noteInput}
                             />
 
-                            {/* Post bill image section */}
-                            <View style={{ marginBottom: 16 }}>
-                                <Text style={{ fontWeight: '600', marginBottom: 8 }}>
+                            <View style={Styles.billSection}>
+                                <Text style={Styles.billSectionLabel}>
                                     Ảnh biên lai thanh toán
                                 </Text>
 
                                 <TouchableOpacity
                                     onPress={pickImage}
                                     disabled={isPicking}
-                                    style={{
-                                        borderWidth: 1,
-                                        borderColor: '#007AFF',
-                                        borderStyle: 'dashed',
-                                        borderRadius: 10,
-                                        padding: 14,
-                                        alignItems: 'center',
-                                        backgroundColor: '#f8fbff',
-                                    }}
+                                    style={Styles.uploadBox}
                                 >
                                     {isPicking ? (
-                                        <ActivityIndicator color="#007AFF" />
+                                        <ActivityIndicator color={COLORS.blue} />
                                     ) : (
-                                        <Text style={{ color: '#007AFF', fontWeight: '600' }}>
+                                        <Text style={Styles.uploadBoxText}>
                                             {postImage ? 'Chọn ảnh khác' : '＋ Chọn ảnh biên lai'}
                                         </Text>
                                     )}
                                 </TouchableOpacity>
 
                                 {postImage ? (
-                                    <View style={{ marginTop: 12 }}>
+                                    <View style={Styles.billPreviewContainer}>
                                         <AppImage
                                             imagePath={postImage}
                                             type="booking_payment"
-                                            style={{
-                                                width: '100%',
-                                                height: 220,
-                                                borderRadius: 10,
-                                                overflow: 'hidden',
-                                            }}
+                                            style={Styles.billImage}
                                             contentFit="contain"
                                         />
 
                                         <TouchableOpacity
                                             onPress={() => setPostImage(null)}
-                                            style={{
-                                                marginTop: 8,
-                                                padding: 9,
-                                                alignItems: 'center',
-                                            }}
+                                            style={Styles.removeImageButton}
                                         >
-                                            <Text style={{ color: '#dc3545', fontWeight: '600' }}>
+                                            <Text style={Styles.removeImageText}>
                                                 Xóa ảnh đã chọn
                                             </Text>
                                         </TouchableOpacity>
                                     </View>
                                 ) : (
-                                    <Text style={{ color: '#888', fontSize: 12, marginTop: 8 }}>
+                                    <Text style={Styles.billHintText}>
                                         Bạn có thể gửi ảnh biên lai để Provider đối chiếu thanh toán.
                                     </Text>
                                 )}
                             </View>
-                            {/* <TouchableOpacity
-                                onPress={pickBillImage}
-                                style={{ borderWidth: 1, borderColor: '#007AFF', borderRadius: 7, padding: 11, alignItems: 'center', marginBottom: 14 }}
-                            >
-                                <Text style={{ color: '#007AFF', fontWeight: '600' }}>
-                                    {billImage ? `Đã chọn: ${billImage.fileName || 'Ảnh biên lai'}` : 'Chọn ảnh biên lai (không bắt buộc)'}
-                                </Text>
-                            </TouchableOpacity> */}
 
                             <TouchableOpacity
                                 onPress={handleSubmitPayment}
                                 disabled={actionLoading}
-                                style={{ backgroundColor: '#28a745', borderRadius: 8, padding: 14, alignItems: 'center' }}
+                                style={Styles.submitPaymentButton}
                             >
-                                {actionLoading
-                                    ? <ActivityIndicator color="#fff" />
-                                    : <Text style={{ color: '#fff', fontWeight: 'bold' }}>Gửi thông tin thanh toán</Text>}
+                                {actionLoading ? (
+                                    <ActivityIndicator color={COLORS.white} />
+                                ) : (
+                                    <Text style={Styles.submitPaymentButtonText}>Gửi thông tin thanh toán</Text>
+                                )}
                             </TouchableOpacity>
 
                             <TouchableOpacity
                                 onPress={() => setPaymentBooking(null)}
-                                style={{ padding: 13, alignItems: 'center' }}
+                                style={Styles.closeModalButton}
                             >
-                                <Text style={{ color: '#666' }}>Đóng</Text>
+                                <Text style={Styles.closeModalText}>Đóng</Text>
                             </TouchableOpacity>
                         </ScrollView>
                     </View>

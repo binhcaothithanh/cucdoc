@@ -8,7 +8,7 @@ const errorMessage = (error) =>
 
 export const fetchProviderBookings = createAsyncThunk(
     'booking/fetchProviderBookings',
-    async (status = 'pending', { rejectWithValue }) => {
+    async (status = 'all', { rejectWithValue }) => {
         try {
             const response = await authInstance.get('/api/bookings/provider_list', {
                 params: { status },
