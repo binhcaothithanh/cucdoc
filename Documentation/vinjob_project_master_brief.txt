@@ -1,0 +1,617 @@
+VIN.JOB — PROJECT MASTER BRIEF
+Version: Brainstorming consolidation / database proposal
+Language: Vietnamese
+Purpose: This file is the portable source of truth for another AI or developer. Read it before proposing code changes.
+
+======================================================================
+1. PROJECT PURPOSE
+======================================================================
+
+vin.job is a global service marketplace. The purpose is to let anyone offer useful services to anyone else. A person may act as a Customer, a Provider, or both. The long-term mission is that people can always find useful work/services to offer, helping reduce poverty through access to work.
+
+The project already has a working application and a booking feature. The current task is NOT to build a new booking system from zero. The task is to understand the existing database and CodeIgniter 3 APIs, finalize the business rules, then adjust the existing implementation with minimal disruption.
+
+Current priority:
+1. Finish business-rule brainstorming.
+2. Finalize database structure based on the current database, retaining familiar table/field names where practical.
+3. Only after the user confirms brainstorming is finished, inspect and revise existing APIs/controllers/models.
+4. Then integrate/test the client application.
+5. UI/UX polish and advanced anti-fraud analytics come later.
+
+Do not start coding, altering production data, or applying SQL migrations until the user explicitly authorizes it.
+
+The project owner wants critical feedback: identify contradictions, missing cases, security holes and unsupported assumptions. Do not agree automatically.
+
+======================================================================
+2. CURRENT TECHNICAL CONTEXT
+======================================================================
+
+Backend:
+- PHP CodeIgniter 3.
+- MySQL 8.0.41 in the supplied SQL export.
+- Existing database name in the dump: db_cucdoc.
+- Existing tables use InnoDB and utf8mb4.
+- Existing code uses CI models extending My_Model.
+- Existing authentication uses validate_request_token() through jwt helper.
+- API response shape currently commonly uses JSON {status, message, data}.
+- Existing code uses users.id, services.id, bookings.id as identifiers.
+- No foreign-key constraints are declared in the supplied SQL dump; relationships are mostly logical and indexed manually.
+- Preserve this approach unless a concrete reason requires otherwise.
+
+Frontend:
+- React Native / Expo.
+- Existing app/API integration is already in use.
+- Do not assume a fresh app or redesign navigation.
+- The API currently authenticates requests with a token despite earlier early-stage discussions about testing without JWT. The uploaded live controller explicitly calls validate_request_token(); therefore current implementation must be treated as token-authenticated unless the owner says otherwise.
+
+Current uploaded files:
+- db_cucdoc.sql: current database schema and sample rows.
+- Bookings.php: current API controller.
+- Booking_model.php: current booking model.
+- routes.php: current CI routes.
+- Services_model.php upload contains only a 403 HTML response, not usable PHP source. The controller loads Service_model (singular), so the actual Service_model.php source still needs to be supplied/verified.
+- db_brainstorming_ai.docx: an older generic schema brainstorm. It is not the current production schema; use db_cucdoc.sql as the actual baseline.
+
+======================================================================
+3. CORE DOMAIN CONCEPTS
+======================================================================
+
+User:
+- Stored in users.
+- Existing role enum is customer/provider. A user can currently have one role in the database. The earlier generic brainstorm proposed customer/provider/both, but that is NOT the current live schema. Do not silently change role design without confirming how the app currently supports switching roles.
+- A user who owns a Service is its Provider.
+- A user who places a Booking is its Customer.
+- A user may be Customer in one Booking and Provider in another if their account/product rules permit it.
+
+Service:
+- Stored in services.
+- services.provider_id identifies the owner/Provider.
+- Existing fields include title, description, price, duration, images, status.
+- Existing service status values: active, disabled, locked, deleted.
+- A Service may be physically deleted only if it has never had a Booking.
+- If a Service has ever had a Booking, it must not be physically deleted. The Provider may disable/hide it instead.
+- Customers with old Bookings can still open/view that disabled Service through their Booking history, but cannot create a new Booking for it.
+- If a Customer attempts to book a disabled Service, the backend must reject the request and the app should explain that the Service is no longer available.
+- For MVP, do not snapshot Service title/description/images into bookings. The owner explicitly chose to keep only total_price in bookings and avoid copying service content. A future historical snapshot can be considered separately if required.
+
+Booking:
+- A Booking is a request by a Customer to book one Service.
+- Provider is derived from services.provider_id on the server. Never trust a provider_id or total_price supplied by the client.
+- A new Booking is immediately created with status pending.
+- Customers can create multiple pending Bookings for the same Provider, even when that Provider is Busy.
+- The Booking is not a scheduled appointment. The new business flow has no appointment date/time requirement. Existing booking_date/start_time/end_time columns are legacy fields and should be nullable/unused by the new flow during transition.
+- total_price is the price snapshot captured from services.price at Booking creation. Do not overwrite it if the Service price changes later.
+- Keep old table/column names where possible to reduce disruption.
+
+======================================================================
+4. PROVIDER AVAILABILITY
+======================================================================
+
+Canonical Provider availability states:
+- available: Provider is not currently working and has not manually marked themselves Busy.
+- busy: Provider is unavailable for immediate work, either because a Booking has been Started by the system or because Provider manually chose to be Busy/resting/away.
+- banned: Platform has suspended the account. Banned Provider must be hidden from discovery and cannot receive new Bookings. Direct profile access should show a temporary suspension notice.
+
+Customer booking eligibility:
+- available Provider: Customer may create a Booking.
+- busy Provider: Customer may still create a Booking, but app must warn that Provider is Busy and may not be able to perform the Service immediately. Booking remains pending. Customer may cancel pending Booking at any time.
+- banned Provider: Customer cannot create a Booking; Provider should not appear in search/listings.
+
+Manual availability changes:
+- Provider may manually switch between available and busy only when they have no active/working Booking.
+- Once Provider clicks Start on a Booking, manual availability controls are locked.
+- When the active Booking is completed after payment confirmation, backend automatically changes Provider status to available. Provider can then manually choose busy again if they want to rest.
+- Provider cannot manually change status while a Booking is in its active work/payment lifecycle.
+- The owner explicitly rejected an availability_mode field. Do not add a manual/booking source column.
+- Existing users.status is the intended authoritative availability field after migration.
+- Existing profiles.availability_status is redundant legacy data. Do not let both fields become competing sources of truth. Existing profile field may be retained temporarily for compatibility, but new booking logic should use users.status. Check profile APIs before dropping or synchronizing it.
+
+Important nuance:
+- Accept does NOT make Provider Busy.
+- Start makes Provider Busy.
+- Provider may accept only one Booking at a time, so after Accept no second Booking can be Accepted until the first is completed or cancelled.
+- While a Booking is accepted but not yet started, Provider cannot manually change availability. Provider must finish or cancel/deny that accepted Booking first. The customer can cancel accepted Booking only after the one-hour rule described below.
+- When a Provider manually marks Busy while not working, customers can still submit pending Bookings. Provider may later switch Available and process them.
+
+======================================================================
+5. BOOKING STATUS LIFECYCLE
+======================================================================
+
+Canonical Booking statuses proposed for the updated system:
+- pending
+- accepted
+- in_progress
+- awaiting_payment
+- payment_submitted
+- payment_disputed
+- completed
+- rejected
+- cancelled
+
+Meanings:
+1. pending:
+   Customer has created the Booking. Provider has not accepted it. Customer can cancel at any time.
+2. accepted:
+   Provider has accepted the Booking. The two parties may contact each other and arrange to meet. Provider cannot accept another Booking until this one is resolved. Customer cannot cancel before the one-hour threshold.
+3. in_progress:
+   Provider clicked Start and is performing the Service. Provider status becomes busy. Provider cannot manually change availability or accept another Booking.
+4. awaiting_payment:
+   Provider clicked Complete. The Service work is considered finished; Customer should pay. Provider remains busy until the payment is confirmed or the Booking is validly cancelled through an allowed process.
+5. payment_submitted:
+   Customer has reported payment and submitted a payment record/evidence. This does NOT prove money has reached Provider.
+6. payment_disputed:
+   A payment or booking issue has been reported and needs handling. Do not mark it completed automatically.
+7. completed:
+   Provider confirms actual receipt of payment. Booking closes. Provider status automatically becomes available. Rating eligibility begins.
+8. rejected:
+   Provider declines a pending Booking. This is distinct from cancellation after acceptance.
+9. cancelled:
+   Booking has been cancelled under an allowed rule. Cancellation actor, reason and note must be stored in a separate cancellation table.
+
+Allowed flow:
+pending -> accepted -> in_progress -> awaiting_payment -> payment_submitted -> completed
+
+Allowed alternative endings:
+- pending -> cancelled (Customer)
+- pending -> rejected (Provider)
+- accepted -> cancelled (Customer after one hour, or Provider with reason)
+- in_progress -> cancelled (Provider only, with a valid reason and note; Customer is notified and may report if they disagree)
+- Do not permit arbitrary status changes from the client.
+- payment_disputed is a reporting/dispute path, not a casual status toggle.
+
+The backend must expose action-specific endpoints (accept, start, complete, submit payment, confirm payment, cancel, reject/report) or equivalent guarded methods. Do not expose a generic API that lets a client send any desired status.
+
+Concurrency:
+- Multiple Customers creating pending Bookings is allowed and should work concurrently.
+- Provider may have only one accepted/working Booking at a time.
+- Backend must enforce the Provider rule during Accept. The relevant race is two Accept requests for two different Bookings belonging to the same Provider arriving nearly simultaneously, not multiple Customers creating pending Bookings.
+- Use a database transaction and conditional update/locking or equivalent atomic guard for the Provider's Accept operation. Do not rely on React Native UI state.
+
+======================================================================
+6. ACCEPT, START, CANCEL AND REJECT RULES
+======================================================================
+
+Accept:
+- Only the Provider who owns the Service/Booking can accept it.
+- Booking must currently be pending.
+- Provider must not already have another accepted/working Booking.
+- Provider must not be banned.
+- Provider must be available (not manually busy).
+- Accept does not change Provider availability to busy.
+- After Accept, Provider cannot Accept another Booking until this Booking completes or is cancelled/rejected.
+
+Start:
+- Only the Provider who owns the Booking can Start it.
+- Booking must currently be accepted.
+- Provider must not have another active Booking.
+- On Start, Booking becomes in_progress and users.status becomes busy.
+- Manual availability change is locked from this point through the active booking lifecycle.
+
+Customer cancellation:
+- pending: Customer may cancel at any time.
+- accepted: Customer may not cancel before one hour has elapsed from accepted_at.
+- accepted and one hour or more elapsed without Start: Customer may cancel. The Cancel button appears and backend independently validates the elapsed time.
+- in_progress: Customer does not directly cancel. If Customer no longer wants the Service, they should tell Provider; Provider uses the cancellation action if the work cannot/should not continue.
+- awaiting_payment/payment_submitted: do not use ordinary cancellation; payment/reporting rules apply.
+
+Provider cancellation:
+- Provider may cancel an accepted Booking with a reason and note.
+- Provider may cancel an in_progress Booking if the parties are unsuitable or the Service cannot be completed (e.g. TV cannot be repaired, scope disagreement, service impossible).
+- Cancellation after Start immediately releases the Provider's Busy state so they are not stuck indefinitely.
+- Customer is notified and may report if they disagree with the cancellation reason.
+- Cancellation means no payment is due for that Booking.
+- If some work was done and both parties agree that money is owed, do NOT cancel. Continue the Booking through payment and completion instead. The actual payment amount may be lower than, equal to, or higher than total_price.
+- Do not create a partial-payment cancellation workflow for MVP.
+- A Booking already in awaiting_payment or payment_submitted should generally continue through payment/reporting rather than be cancelled; if this needs an exception, discuss before implementation.
+
+Provider reject:
+- Provider can reject a pending Booking. Record status rejected.
+- The exact reject reason/history design should be confirmed when API design is discussed. Do not silently treat reject as cancel.
+- Provider can also deny/cancel an accepted Booking using the cancellation mechanism and a reason.
+
+Cancellation warning:
+- Before any cancellation confirmation, show a warning to the user that cancellation may affect their rating/reputation and that proven fraud may result in permanent account suspension.
+- This warning is unconditional in MVP. Do not build cancellation-rate analytics or risk scoring now.
+- Always record who cancelled, reason, note, previous status and timestamp.
+- Later backend analytics may track monthly cancellation counts, cancellations after Start, ratios, repeated Provider-Customer cancellation patterns, reasons and fraud indicators. This is explicitly deferred until after the core app runs smoothly.
+
+One-hour rule:
+- The one-hour period starts at accepted_at, not created_at.
+- Backend enforces it. The UI button visibility is only a convenience.
+- If the accepted booking has already been started, the one-hour cancellation rule no longer applies.
+
+======================================================================
+7. PAYMENT RULES
+======================================================================
+
+Payment is handled directly between Customer and Provider for MVP:
+- Bank transfer or cash.
+- When Provider clicks Complete, Booking becomes awaiting_payment.
+- Customer initiates payment from the app. App displays Provider bank details (currently stored in profiles.bank_name, bank_account_number, bank_account_holder).
+- Customer reports payment and uploads evidence if applicable.
+- Evidence may be one or multiple image files. Keep image paths in a separate table rather than a single hard-coded image column.
+- Provider must confirm that money was actually received.
+- Only Provider confirmation changes Booking to completed and payment status to paid.
+- A payment screenshot is evidence, not guaranteed proof of settlement.
+- Cash and off-platform bank transfer cannot be independently verified by backend unless an external bank integration exists.
+- Do not automatically ban a Customer merely because no receipt image exists. Provider can Report an unpaid/problematic Booking; platform contacts the Customer by email and investigates. Ban only when violation/fraud is established according to platform process.
+- A report must be stored with reporter, reason, note and optional evidence.
+- If Provider completes work but Customer does not pay, Provider uses Report. Do not leave the Booking silently stuck with no escalation route.
+
+Price:
+- bookings.total_price stores Service price at booking creation and must not be overwritten.
+- Actual amount paid may differ from total_price. Store actual_amount separately in the payment record.
+- Do not change total_price to reflect a negotiated amount.
+- If any amount is paid, continue the Booking to completed/payment-confirmed; do not cancel it.
+- If Booking is cancelled, no payment is due under the agreed MVP rules.
+
+Suggested MVP payment tables:
+- booking_payments: one consolidated payment record per booking, with payment_method, actual_amount, status, submitted_at, confirmed_at, note.
+- payment_bills: zero or more evidence images attached to that payment.
+- Keep the design simple; no wallet, escrow, split payments, automatic bank verification or tax settlement in MVP.
+- Existing bookings.payment_method/payment_status columns are legacy and may be retained during migration for compatibility, but the new payment record should become the canonical payment detail. Decide during API revision whether to keep or phase out the old columns.
+
+======================================================================
+8. CANCELLATION DATA DESIGN
+======================================================================
+
+Do not add many cancellation-specific columns to bookings.
+
+Use a dedicated table:
+booking_cancellations:
+- id
+- booking_id (unique for MVP: one final cancellation record per Booking)
+- cancelled_by (user ID)
+- cancelled_role (customer/provider/admin)
+- cancellation_reason_id
+- cancellation_note
+- previous_status
+- created_at
+
+Use a lookup table:
+cancellation_reasons:
+- id
+- reason_code (unique stable key)
+- reason_name (display text)
+- applies_to (customer/provider/both)
+- is_active
+- sort_order
+
+Possible reason codes:
+- customer_unreachable
+- provider_unable
+- service_not_possible
+- scope_disagreement
+- customer_request
+- provider_request
+- other
+
+If reason is other, require cancellation_note.
+The lookup uses cancellation_reason_id, not a free-text cancellation_reason field.
+For MVP, one final cancellation row per Booking is enough. If later the product needs multiple cancellation requests/appeals, add a separate event/history design.
+
+======================================================================
+9. REPORTING / DISPUTES
+======================================================================
+
+A Report action is available for a Provider who has completed work but has not received payment, and for a Customer who disagrees with a Provider cancellation or has another Booking issue.
+- The report should be tied to booking_id.
+- Record reporter user ID and role.
+- Record reason/note and optional evidence.
+- Backend must verify reporter is either customer_id or provider_id on that Booking.
+- Do not accept arbitrary role supplied by the client as proof of identity; derive role from the Booking participant.
+- A report is not itself proof of fraud.
+- Do not automatically set every reported Booking to completed or cancelled.
+- Dispute handling and automated bans are future work. MVP can record the report and notify platform/admin by the chosen channel.
+
+Suggested table: booking_reports
+- id
+- booking_id
+- reporter_id
+- reporter_role (customer/provider)
+- reason_code or reason text (choose one consistent approach in API design)
+- note
+- evidence_path (optional)
+- status (open, reviewing, resolved, rejected)
+- created_at
+- updated_at
+
+======================================================================
+10. RATINGS
+======================================================================
+
+There are two distinct ratings and they must not be mixed.
+
+A. Service Rating:
+- Customer rates the Service after a Booking reaches completed.
+- One Service rating per booking_id.
+- A Customer can rate the same Service again after a different completed Booking.
+- This is the existing rates table; keep its name.
+- Fields: id, booking_id, service_id, customer_id, provider_id, rating (1-5), comment, weight, created_at, updated_at.
+- Service rating average uses weighted average: SUM(rating * weight) / SUM(weight).
+- Default weight is 1.00. Advanced risk-based weighting/flagging is deferred.
+- Customer may edit the score later, but comment should remain immutable. Backend must only update rating score, not comment, unless owner changes this rule.
+- Service rating is only possible for a completed Booking.
+
+B. User Rating:
+- Provider rates Customer's user profile after payment has been received / Booking completed.
+- A Provider can rate a particular Customer only once, regardless of how many future Bookings they have together.
+- UNIQUE(provider_id, customer_id).
+- Fields: id, provider_id, customer_id, rating (1-5), comment, created_at, updated_at.
+- Customer profile shows average user rating and Provider comments.
+- User rating is not weighted. Weight applies only to Service ratings.
+- Provider may edit score later if allowed; comment remains immutable.
+- Enforce eligibility and uniqueness in backend/database.
+
+Keep two tables: rates for Service ratings and user_rates for Customer profile ratings. A single generic ratings table makes the two different uniqueness/eligibility rules harder to enforce.
+
+======================================================================
+11. SERVICE DELETION / HISTORY
+======================================================================
+
+Existing services.status values:
+- active
+- disabled
+- locked
+- deleted
+
+Rules:
+- If no Booking has ever referenced a Service, Provider may physically delete it.
+- If any Booking has ever referenced it, Provider cannot physically delete it. Provider may set status=disabled.
+- Existing Booking rows must never be deleted as a normal user action.
+- Historical Booking detail should remain accessible even if the Service is disabled.
+- A disabled Service cannot be booked again.
+- Do not rely on a current Service title/description snapshot in bookings for MVP because the owner explicitly chose not to duplicate those fields. The Service row itself remains present when there is booking history.
+
+======================================================================
+12. PROPOSED DATABASE STRUCTURE
+======================================================================
+
+Retain existing tables and familiar names:
+- users
+- profiles
+- services
+- bookings
+- rates
+- notifications
+- news
+- comments
+- follows
+- advertisements
+- debt_transactions
+- user_settings
+- user_tokens
+
+New or expanded booking-related tables:
+- cancellation_reasons
+- booking_cancellations
+- booking_payments
+- payment_bills
+- booking_reports
+- user_rates
+
+Important existing fields:
+users:
+- id
+- phone
+- password_hash
+- role
+- status (new canonical values: available, busy, banned)
+- debt_balance
+- created_at
+- updated_at
+
+profiles:
+- id
+- user_id (unique)
+- full_name
+- avatar_url
+- bio
+- bank_name
+- bank_account_number
+- bank_account_holder
+- address
+- availability_status (legacy; do not use as source of truth after migration)
+- lat
+- lng
+- updated_at
+
+services:
+- id
+- provider_id
+- title
+- description
+- price
+- duration
+- images
+- status
+- created_at
+- updated_at
+
+bookings:
+- id
+- customer_id
+- provider_id
+- service_id
+- status
+- total_price
+- platform_fee
+- payment_method (legacy compatibility if retained)
+- payment_status (legacy compatibility if retained)
+- note
+- accepted_at
+- started_at
+- completed_at (Provider's Complete timestamp)
+- payment_submitted_at
+- payment_confirmed_at
+- created_at
+- updated_at
+- booking_date/start_time/end_time: legacy columns, nullable and unused by the new unscheduled Booking flow during transition.
+
+Do not add service_title, service_description, service_images snapshot columns to bookings in MVP.
+Do not add availability_mode.
+Do not build anti-fraud analytics/risk tables now unless later requested.
+
+======================================================================
+13. CURRENT LIVE DATABASE OBSERVATIONS
+======================================================================
+
+The supplied db_cucdoc.sql contains these tables:
+advertisements
+bookings
+comments
+debt_transactions
+follows
+news
+notifications
+profiles
+rates
+services
+users
+user_settings
+user_tokens
+
+Existing database details:
+- bookings.status currently enum('pending','confirmed','completed','cancelled','disputed').
+- bookings currently contains booking_date, start_time, end_time, total_price, platform_fee, payment_method, payment_status, note, cancellation_reason.
+- users.status currently enum('active','offline','busy','ban').
+- profiles.availability_status currently enum('active','busy','offline').
+- services.status currently enum('active','disabled','locked','deleted').
+- rates currently has booking_id unique, customer_id, provider_id, rating, comment.
+- profiles contains Provider bank details used by booking detail API.
+- Existing indexes are present but there are no declared foreign-key constraints in the dump.
+
+Sample data:
+- bookings has 6 sample rows; statuses include confirmed, pending, cancelled.
+- services has 14 sample rows, several active and several disabled.
+- users has 3 sample users (two providers and one customer).
+- rates currently empty in the supplied dump.
+- Preserve existing data when migrating. Map old booking status confirmed -> accepted. Map old customer_finished (if present in a live database, though not in supplied dump) -> awaiting_payment. Map old disputed -> payment_disputed.
+- Map users.status active/offline -> available, ban -> banned, busy remains busy.
+- Do not assume sample rows are production-clean: sample data includes unusual legacy booking date/time values. New booking creation should no longer require those fields.
+
+======================================================================
+14. CURRENT API ROUTES AND CONTROLLER
+======================================================================
+
+Current routes in routes.php:
+POST/route:
+- api/bookings/create -> api/Bookings/create
+- api/bookings/update_status -> api/Bookings/update_status
+- api/bookings/provider_list -> api/Bookings/provider_list
+- api/bookings/customer_list -> api/Bookings/customer_list
+- api/bookings/cancel -> api/Bookings/cancel_booking
+- api/bookings/detail -> api/Bookings/detail
+- api/bookings/report_issue -> api/Bookings/report_issue
+- api/bookings/provider_confirm_payment -> api/Bookings/provider_confirm_payment
+- api/bookings/customer_finish -> api/Bookings/customer_finish
+
+Controller methods in Bookings.php:
+- create()
+- provider_list()
+- detail()
+- update_status()
+- customer_list()
+- cancel_booking()
+- accept_booking()
+- customer_finish()
+- provider_confirm_payment()
+- report_issue()
+
+Important route mismatch:
+- accept_booking() exists in controller but there is no active route for it in the supplied routes.php.
+- Commented-out old routes mention accept/reject/start/complete, but they are not active.
+
+Current API behavior / problems to address later:
+1. create() requires service_id, booking_date, start_time, although new business flow is not scheduled. It gets provider_id and total_price from Service_model and inserts pending.
+2. Controller calls Booking_model->create_booking(), but uploaded Booking_model.php does not define create_booking(). It defines create_instant_booking() instead. This is a code mismatch that must be checked against live deployed files.
+3. create() checks service.status == active; retain that check and also reject banned provider and self-booking if policy requires (self-booking rule not yet explicitly decided).
+4. provider_list() defaults status=pending and filters by provider_id.
+5. detail() verifies user is a participant after retrieving the Booking.
+6. update_status() accepts client-supplied status among confirmed/cancelled/completed and calls generic update_status(). This violates the agreed rule that clients must not arbitrarily set statuses. Replace with action-specific methods/endpoints.
+7. cancel_booking() currently allows Customer cancellation only when pending. New rule adds accepted cancellation after one hour.
+8. accept_booking() exists but no active route in routes.php.
+9. Booking_model->provider_accept_booking() currently sets Booking to confirmed and immediately sets users.status=busy. New rule says Accept must not set Busy; Start sets Busy. It also lacks robust validation that Booking is pending, Provider has no other accepted/working Booking, and update affected exactly one row.
+10. customer_finish() currently lets Customer move confirmed -> customer_finished. New flow says Provider clicks Complete; Customer then initiates payment. This old action should be replaced/renamed.
+11. provider_confirm_payment() currently marks completed/paid and users.status=active, but does not check a required payment-submitted state or validate actual payment record. New logic should confirm only when payment has been submitted and Provider confirms receipt; then set Provider available.
+12. report_issue() derives role from user token and passes it to report_dispute(), but model report_dispute() ignores user_id and directly updates Booking status to disputed without verifying participant/allowed state. Must be fixed.
+13. Booking_model->get_booking_detail_full() joins customer/provider profiles and bank details.
+14. Controller calls get_booking_with_provider_bank() in customer_finish(), but uploaded Booking_model.php does not define that method. This is another mismatch.
+15. Booking_model->update_status() is unrestricted by current status/actor and must not be used for user-driven transitions.
+16. provider_accept_booking() begins a transaction but does not conditionally lock/guard the Provider against accepting two different bookings concurrently. The required concurrency protection belongs here.
+17. get_customer_bookings() orders using old statuses pending, confirmed, completed, cancelled; update order for new statuses later.
+18. get_provider_bookings() returns service title/current service price and Customer contact details. For historical Booking display, price shown should use bookings.total_price, not current services.price.
+
+Booking_model methods supplied:
+- has_bookings(service_id)
+- create_instant_booking(customer_id, service_id)
+- get_provider_booking_by_id(booking_id, provider_id)
+- update_status(booking_id, new_status)
+- get_customer_bookings(customer_id)
+- get_customer_booking_by_id(booking_id, customer_id)
+- get_provider_bookings(provider_id, status)
+- provider_accept_booking(booking_id, provider_id)
+- customer_finish_booking(booking_id, customer_id)
+- provider_confirm_payment(booking_id, provider_id)
+- report_dispute(booking_id, user_id, role, reason)
+- get_booking_detail_full(booking_id)
+
+The supplied Booking_model.php references `create_instant_booking` while controller uses `create_booking`. Confirm actual deployed source before changing.
+
+======================================================================
+15. ITEMS EXPLICITLY DEFERRED
+======================================================================
+
+Do NOT implement these in the first smooth MVP unless the owner later asks:
+- Monthly cancellation analytics and cancellation-rate calculations.
+- Automatic risk scoring, risk logs and fraud-pattern detection.
+- Automatic permanent bans based only on cancellation counts.
+- Sophisticated anti-collusion rating weighting. Keep service rating weight default 1.00 for now.
+- Admin review dashboard/workflow beyond storing reports and basic notification.
+- Bank API integration or automatic transfer verification.
+- Wallet, escrow, split payment, platform tax/commission automation.
+- Scheduled appointment calendar.
+- Availability mode/source field.
+- Service content snapshots in bookings.
+- Complex event sourcing / multi-step cancellation requests.
+- UI/UX polish before core flow is reliable.
+
+MVP cancellation warning is not deferred: always show a warning before confirming cancellation. Warning says cancellation can affect rating/reputation and proven fraud may lead to permanent account suspension.
+
+======================================================================
+16. OPEN QUESTIONS — DO NOT GUESS
+======================================================================
+
+These should be clarified before API implementation if the existing behavior does not answer them:
+1. Can a Provider reject only pending Bookings, or can Provider deny an accepted Booking? Current agreed behavior: Provider may deny/cancel accepted with a reason; exact UI naming can be Reject for pending and Cancel for accepted.
+2. Is Provider allowed to cancel while status is awaiting_payment after clicking Complete? Current direction: normally no; if service has been completed, proceed to payment/report. Confirm before implementing exception.
+3. If Customer pays cash, how should payment evidence be handled? The app can accept an optional photo/receipt, but a cash photo is not proof by itself.
+4. Is payment bill mandatory for bank transfer and optional for cash, or optional for both? Not finalized.
+5. Are multiple evidence images required, or is one image sufficient for MVP? Earlier discussion leaned toward allowing multiple, but confirm.
+6. Can users book their own Services? Not explicitly decided; likely should be prohibited, but do not assume.
+7. Does a Provider manually marked busy remain busy when they receive pending bookings? Yes; manual busy remains until Provider manually changes it. Pending bookings do not automatically change status.
+8. Is `role` allowed to change from customer to provider within one account, and does current app support both? Existing live schema only has customer/provider, not both.
+9. Does payment_submitted require Customer to choose payment method and enter actual amount before Provider confirms? This is the recommended model.
+10. How long should a Booking remain pending before any automatic expiry? Not finalized. No expiry should be invented.
+11. If a Provider cancels after Start, Provider is released to available immediately unless banned; Customer is notified and may report. If there is partial work but both parties agree on a payment, do not cancel—complete and pay.
+
+======================================================================
+17. IMPLEMENTATION PRINCIPLES FOR THE NEXT AI
+======================================================================
+
+- Do not start coding until the owner says brainstorming is complete.
+- First compare the proposed schema with the actual uploaded SQL and existing deployed files.
+- Preserve current table names where reasonable: users, profiles, services, bookings, rates.
+- Do not assume the generic db_brainstorming_ai.docx is the live schema.
+- Do not silently rename confirmed -> accepted without migrating old records and updating all API/client status handling.
+- Do not drop legacy columns or fields until all controllers/models/profile endpoints are checked.
+- Keep `bookings.total_price` as immutable booking-time price.
+- Never trust client-supplied provider_id, total_price, actor role, or arbitrary status.
+- Every transition must check current status, participant ownership, Provider availability and active Booking constraints on backend.
+- Preserve booking and service history.
+- Use transactions for state changes that update both bookings and users, especially Accept/Start/Cancel/Complete/Confirm Payment.
+- Avoid adding advanced anti-fraud features in MVP.
+- When providing SQL, comment every new/changed field and table in plain language.
+- Provide a migration plan and backup warning before destructive ALTER/DROP operations.
+- Keep the existing MySQL engine and no-FK style unless a strong reason is explained.
+- Work in small verified steps: schema first, then model, controller, routes, then client integration.

@@ -7,7 +7,7 @@ import { Styles, COLORS } from '../../screens/Profile/components/Style';
 export function ScreenTopBar({ mode = 'navigate', onBack, onClose }) {
     const insets = useSafeAreaInsets();
     const topPadding = Math.max(insets.top, 12) + 8;
-
+// tettttt
     if (mode === 'popup') {
         return (
             <View style={[Styles.chromeTopBarPopup, { paddingTop: topPadding }]}>
