@@ -1,7 +1,7 @@
 <?php
 //header("Location: https://www.shopdaophuot.org");
 // header("Location: https://www.facebook.com/photo.php?fbid=606804623162282&set=a.181851828990899&type=3&theater");
-// die('123');
+// die('12344');
 
 $a = $_SERVER['REQUEST_URI'];
 ini_set('memory_limit', '-1');

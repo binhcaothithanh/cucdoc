@@ -5,17 +5,14 @@ use Firebase\JWT\Key;
 
 function generate_jwt_token($user)
 {
-    // var_dump($user); // Debug: In ra thông tin user để kiểm tra
-    // die;
     $key = 'your_secret_key';
-    
-    $payload = [
-        'iss' => 'http://localhost',
-        'iat' => time(),
-        'exp' => time() + (3600 * 24 * 7),
-        'id' => $user['id'],
-        'phone' => $user['phone']
-    ];
+
+    $payload = array_merge($user, [
+       'iss' => 'http://localhost',
+       'iat' => time(),
+       'exp' => time() + (3600 * 24 * 7)
+   ]);
+
     return JWT::encode($payload, $key, 'HS256');
 }
 

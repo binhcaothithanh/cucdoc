@@ -49,6 +49,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @link		http://codeigniter.com/user_guide/libraries/uri.html
  */
 class CI_URI {
+	public $config;
 
 	/**
 	 * List of cached URI segments

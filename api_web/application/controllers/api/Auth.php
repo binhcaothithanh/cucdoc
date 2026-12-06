@@ -3,237 +3,180 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 class Auth extends CI_Controller
 {
-
     public function __construct()
     {
-
         parent::__construct();
-        // die('goto /api/auth/construct of AUth.php');
         $this->load->model('User_model');
+        $this->load->model('Profile_model');
         $this->load->helper('jwt');
-
-        // Thiết lập header trả về chuẩn JSON RESTful
-        header('Content-Type: application/json; charset=utf-8');
+        $this->output->set_content_type('application/json', 'utf-8');
     }
-    public function index() {}
 
-    // API Đăng ký: POST /api/auth/register
+    private function get_request_data()
+    {
+        $raw = trim(file_get_contents('php://input'));
+        if ($raw !== '') {
+            $json = json_decode($raw, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($json)) {
+                return $json;
+            }
+        }
+
+        $post = $this->input->post(NULL, TRUE);
+        if (is_array($post) && !empty($post)) {
+            return $post;
+        }
+
+        $get = $this->input->get(NULL, TRUE);
+        return is_array($get) ? $get : array();
+    }
+
+    private function respond($status, $message, $data = NULL, $http_code = 200)
+    {
+        $response = array('status' => (bool) $status, 'message' => $message);
+        if ($data !== NULL) {
+            $response['data'] = $data;
+        }
+        return $this->output
+            ->set_status_header($http_code)
+            ->set_output(json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    // POST /api/auth/register
     public function register()
     {
-        // die('goto /api/auth/register');
-        // Lấy dữ liệu dạng JSON hoặc Form-data gửi lên
-        $input = json_decode(trim(file_get_contents('php://input')), true);
-        if (empty($input)) {
-            $input = $this->input->post() ?: $this->input->get();
+        $input = $this->get_request_data();
+        $phone = isset($input['phone']) ? trim((string) $input['phone']) : '';
+        // Do not trim passwords: whitespace can be part of a valid password.
+        $password = isset($input['password']) ? (string) $input['password'] : '';
+        $role = isset($input['role']) ? strtolower(trim((string) $input['role'])) : 'customer';
+        $full_name = isset($input['full_name']) ? trim((string) $input['full_name']) : '';
+
+        if ($phone === '' || $password === '') {
+            return $this->respond(FALSE, 'Số điện thoại và mật khẩu không được để trống.', NULL, 400);
+        }
+        if (!preg_match('/^[0-9+(). -]{7,20}$/', $phone)) {
+            return $this->respond(FALSE, 'Số điện thoại không hợp lệ.', NULL, 400);
+        }
+        if (strlen($password) < 8) {
+            return $this->respond(FALSE, 'Mật khẩu phải có ít nhất 8 ký tự.', NULL, 400);
+        }
+        if (!in_array($role, array('customer', 'provider'), TRUE)) {
+            return $this->respond(FALSE, 'Loại tài khoản không hợp lệ.', NULL, 400);
+        }
+        if ($this->User_model->check_phone_exists($phone)) {
+            return $this->respond(FALSE, 'Số điện thoại này đã được đăng ký tài khoản khác.', NULL, 409);
         }
 
-        // if (!$input) {
-        //     $input = $this->input->post();
-        // }
-
-        $phone = isset($input['phone']) ? trim($input['phone']) : '';
-        $password = isset($input['password']) ? trim($input['password']) : '';
-        $role = isset($input['role']) ? trim($input['role']) : 'customer'; // customer hoặc provider
-        $full_name = isset($input['full_name']) ? trim($input['full_name']) : '';
-
-        // Validate cơ bản ở tầng Code
-        if (empty($phone) || empty($password)) {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Số điện thoại và mật khẩu không được để trống.'
-            ));
-            return;
-        }
-
-        // Kiểm tra SĐT đã tồn tại chưa (Đúng ý bạn là check ở code trước khi insert)
-        $existing_user = $this->User_model->check_phone_exists($phone);
-        if ($existing_user) {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Số điện thoại này đã được đăng ký tài khoản khác.'
-            ));
-            return;
-        }
-
-        // Mã hóa mật khẩu bằng Bcrypt chuẩn bảo mật
-        $password_hash = password_hash($password, PASSWORD_BCRYPT);
-
-        $data_insert = array(
+        $user_id = $this->User_model->register_user(array(
             'phone' => $phone,
-            'password_hash' => $password_hash,
-            'role' => ($role === 'provider') ? 'provider' : 'customer',
-            'full_name' => $full_name
-        );
+            'password_hash' => password_hash($password, PASSWORD_BCRYPT),
+            'role' => $role,
+            'full_name' => $full_name !== '' ? $full_name : 'Người dùng mới'
+        ));
 
-        $user_id = $this->User_model->register_user($data_insert);
-
-        if ($user_id) {
-            echo json_encode(array(
-                'status' => true,
-                'message' => 'Đăng ký tài khoản thành công!',
-                'data' => array(
-                    'user_id' => $user_id,
-                    'phone' => $phone,
-                    'role' => $data_insert['role']
-                )
-            ));
-        } else {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Lỗi hệ thống, không thể tạo tài khoản lúc này.'
-            ));
+        if (!$user_id) {
+            // The unique index is the final protection against concurrent registrations.
+            if ($this->User_model->check_phone_exists($phone)) {
+                return $this->respond(FALSE, 'Số điện thoại này đã được đăng ký tài khoản khác.', NULL, 409);
+            }
+            return $this->respond(FALSE, 'Không thể tạo tài khoản lúc này.', NULL, 500);
         }
+
+        return $this->respond(TRUE, 'Đăng ký tài khoản thành công!', array(
+            'user_id' => (int) $user_id,
+            'phone' => $phone,
+            'role' => $role,
+            'status' => 'available'
+        ), 201);
     }
 
-    // API Đăng nhập: POST /api/auth/login
+    // POST /api/auth/login
     public function login()
     {
-        $input = json_decode(trim(file_get_contents('php://input')), true);
-        if (empty($input)) {
-            $input = $this->input->post() ?: $this->input->get();
+        $input = $this->get_request_data();
+        $phone = isset($input['phone']) ? trim((string) $input['phone']) : '';
+        $password = isset($input['password']) ? (string) $input['password'] : '';
+
+        if ($phone === '' || $password === '') {
+            return $this->respond(FALSE, 'Vui lòng nhập số điện thoại và mật khẩu.', NULL, 400);
         }
 
-        // if (!$input) {
-        //     $input = $this->input->post();
-        // }
-
-        $phone = isset($input['phone']) ? trim($input['phone']) : '';
-        $password = isset($input['password']) ? trim($input['password']) : '';
-
-        if (empty($phone) || empty($password)) {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Vui lòng nhập số điện thoại và mật khẩu.'
-            ));
-            return;
+        $user_temp = $this->User_model->get_user_by_phone($phone);
+        if (!$user_temp || empty($user_temp['password_hash']) || !password_verify($password, $user_temp['password_hash'])) {
+            return $this->respond(FALSE, 'Số điện thoại hoặc mật khẩu không chính xác.', NULL, 401);
         }
 
-        // Tìm user theo số điện thoại
-        $user = $this->User_model->get_user_by_phone($phone);
-        // var_dump($user); // Debug: In ra thông tin user để kiểm tra
-        // die;
-        if (!$user) {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Số điện thoại hoặc mật khẩu không chính xác.'
-            ));
-            return;
-        }
-
-        // Kiểm tra trạng thái tài khoản có bị khóa không
-        if ($user['status'] === 'locked') {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Tài khoản của bạn đã bị khóa do nợ phí dịch vụ quá hạn.'
-            ));
-            return;
-        }
-
-        // Xác thực mật khẩu Bcrypt
-        if (!password_verify($password, $user['password_hash'])) {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Số điện thoại hoặc mật khẩu không chính xác.'
-            ));
-            return;
-        }
-
-        // Tạo một Access Token đơn giản (hoặc tích hợp JWT sau)
-        $jwt = generate_jwt_token($user);
+        $user = $this->Profile_model->get_profile_by_user_id($user_temp['id']);
 
 
-        echo json_encode(array(
-            'status' => true,
-            'message' => 'Đăng nhập thành công!',
-            'data' => array(
-                'user_id' => $user['id'],
-                'phone' => $user['phone'],
-                'role' => $user['role'],
-                'debt_balance' => $user['debt_balance'],
-                'status' => $user['status'],
-                'access_token' => $jwt,
-            )
+        // A banned Provider may still log in to see the suspension notice;
+        // booking/search permissions are enforced by their respective APIs.
+        $jwt = generate_jwt_token($user_temp);
+        unset($user['password_hash']);
+
+        return $this->respond(TRUE, 'Đăng nhập thành công!', array_merge($user, [
+            'access_token' => $jwt]
         ));
+
+/*
+$payload = array_merge($user, [
+   'iss' => 'http://localhost',
+   'iat' => time(),
+   'exp' => time() + (3600 * 24 * 7)
+]);
+
+*/
+
     }
 
+    // GET /api/auth/me
     public function me()
     {
-        $user_data = validate_request_token(); // Lấy thông tin từ token đã định nghĩa trong helper
-        $user_id = isset($user_data['id']) ? $user_data['id'] : null;
-
-        if (!$user_id) {
-            echo json_encode(array('status' => false, 'message' => 'Không tìm thấy thông tin định danh.'));
-            return;
+        $token_user = validate_request_token();
+        $user_id = isset($token_user['id']) ? (int) $token_user['id'] : 0;
+        if ($user_id <= 0) {
+            return $this->respond(FALSE, 'Không tìm thấy thông tin định danh.', NULL, 401);
         }
 
-        $user = $this->User_model->get_user_by_id($user_id); // Hàm lấy user theo ID trong Model của bạn
-        if ($user) {
-            // Loại bỏ password_hash trước khi trả về cho client
-            unset($user['password_hash']);
-            echo json_encode(array(
-                'status' => true,
-                'data' => $user
-            ));
-        } else {
-            echo json_encode(array('status' => false, 'message' => 'Người dùng không tồn tại.'));
+        $user = $this->User_model->get_user_by_id($user_id);
+        if (!$user) {
+            return $this->respond(FALSE, 'Người dùng không tồn tại.', NULL, 404);
         }
+        unset($user['password_hash']);
+        return $this->respond(TRUE, 'Success', $user);
     }
 
+    // POST /api/auth/updatestatus
+    // User may manually choose available/busy only. Banned is platform-controlled.
     public function updatestatus()
     {
-        $user_data = validate_request_token(); // Lấy thông tin từ token
-        $user_id = isset($user_data['id']) ? $user_data['id'] : null;
-
-        if (!$user_id) {
-            echo json_encode(array('status' => false, 'message' => 'Không tìm thấy thông tin định danh.'));
-            return;
+        $token_user = validate_request_token();
+        $user_id = isset($token_user['id']) ? (int) $token_user['id'] : 0;
+        if ($user_id <= 0) {
+            return $this->respond(FALSE, 'Không tìm thấy thông tin định danh.', NULL, 401);
         }
 
-        // Lấy dữ liệu từ request body
-        $input = json_decode(trim(file_get_contents('php://input')), true);
-        if (empty($input)) {
-            $input = $this->input->post() ?: $this->input->get();
-        }
-        // var_dump($input['status']); // Debug: In ra dữ liệu nhận được từ client
-        // die;
-        $new_status = isset($input['status']) ? trim($input['status']) : null;
-
-        // 1. Chỉ cho phép user tự chuyển đổi giữa 'active' và 'offline'
-        // Không cho phép user tự đổi sang 'busy' (do hệ thống tự gán) hay 'ban' (do Admin)
-        $allowed_statuses = ['active', 'offline'];
-
-        if (!$new_status || !in_array($new_status, $allowed_statuses)) {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Trạng thái không hợp lệ. Bạn chỉ có thể chuyển đổi giữa Hoạt động (active) hoặc Ngoại tuyến (offline).'
-            ));
-            return;
+        $input = $this->get_request_data();
+        $new_status = isset($input['status']) ? strtolower(trim((string) $input['status'])) : '';
+        if (!in_array($new_status, array('available', 'busy'), TRUE)) {
+            return $this->respond(FALSE, 'Trạng thái chỉ được phép là available hoặc busy. Trạng thái banned do hệ thống quản lý.', NULL, 400);
         }
 
-        // (Tùy chọn) Kiểm tra nếu trong DB user hiện tại đang ở trạng thái 'busy' hoặc 'ban' thì chặn không cho đổi
-        $current_user = $this->User_model->get_user_by_id($user_id);
-        if ($current_user && in_array($current_user['status'], ['busy', 'ban'])) {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Tài khoản đang ở trạng thái Bận hoặc bị Khóa, không thể thay đổi trạng thái lúc này.'
-            ));
-            return;
+        $result = $this->User_model->update_provider_availability($user_id, $new_status);
+        if ($result === 'not_provider') {
+            return $this->respond(FALSE, 'Chỉ tài khoản Provider mới được thay đổi trạng thái nhận việc.', NULL, 403);
+        }
+        if ($result === 'banned') {
+            return $this->respond(FALSE, 'Tài khoản đang bị hạn chế và không thể thay đổi trạng thái.', NULL, 403);
+        }
+        if ($result === 'active_booking') {
+            return $this->respond(FALSE, 'Bạn không thể tự thay đổi trạng thái khi đang có Booking được chấp nhận hoặc đang thực hiện.', NULL, 409);
+        }
+        if ($result !== TRUE) {
+            return $this->respond(FALSE, 'Cập nhật trạng thái thất bại.', NULL, 500);
         }
 
-        // Cập nhật trạng thái người dùng
-        $update_result = $this->User_model->update_user_status($user_id, $new_status);
-
-        if ($update_result) {
-            echo json_encode(array(
-                'status' => true,
-                'message' => 'Cập nhật trạng thái thành công.',
-                'data' => array('status' => $new_status)
-            ));
-        } else {
-            echo json_encode(array(
-                'status' => false,
-                'message' => 'Cập nhật trạng thái thất bại.'
-            ));
-        }
+        return $this->respond(TRUE, 'Cập nhật trạng thái thành công.', array('status' => $new_status));
     }
 }
