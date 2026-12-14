@@ -1,3 +1,5 @@
 
 *.zip
 cucdoc_app/Archive/
+
+backup_code*
