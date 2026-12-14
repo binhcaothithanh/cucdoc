@@ -337,7 +337,7 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.text,
-    
+
   },
   addServiceInput: {
     backgroundColor: COLORS.card,
@@ -373,7 +373,7 @@ export const styles = StyleSheet.create({
     // borderColor: '#007AFF',
     // paddingHorizontal: 10,
     // height: 30,
-    
+
   },
 
   addServiceImage: {
@@ -522,238 +522,468 @@ export const styles = StyleSheet.create({
   },
 
   // =========================
-    // SCREEN CHROME (NAVIGATE & POPUP)
-    // =========================
-    chromeTopBarNavigate: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: 6,
-    },
-    chromeTopBarPopup: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: 6,
-    },
-    chromeIconButton: {
-        padding: 6,
-    },
-    chromeBottomFooter: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 18,
-        paddingVertical: 10,
-        borderTopWidth: 1,
-        borderTopColor: COLORS.border,
-        backgroundColor: COLORS.surface,
-    },
-    chromeBottomTitle: {
-        marginLeft: 8,
-        fontSize: 15,
-        fontWeight: '700',
-        color: COLORS.primary,
-    },
+  // SCREEN CHROME (NAVIGATE & POPUP)
+  // =========================
+  chromeTopBarNavigate: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 6,
+  },
+  chromeTopBarPopup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 6,
+  },
+  chromeIconButton: {
+    padding: 6,
+  },
+  chromeBottomFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  chromeBottomTitle: {
+    marginLeft: 8,
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
 
-    // =========================
-    // PROFILE SCREEN (HUB + POPUPS)
-    // =========================
-    profileScrollContent: {
-        paddingBottom: 24,
-    },
-    profileHeroSection: {
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingTop: 12,
-        paddingBottom: 18,
-        backgroundColor: COLORS.surface,
-        borderBottomWidth: 1,
-        borderBottomColor: COLORS.border,
-    },
-    avatarWrapper: {
-        position: 'relative',
-        marginBottom: 10,
-    },
-    profileAvatarImage: {
-        width: 92,
-        height: 92,
-        borderRadius: 46,
-        backgroundColor: COLORS.infoBg,
-    },
-    avatarChangeBadge: {
-        position: 'absolute',
-        right: 0,
-        bottom: 0,
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        backgroundColor: COLORS.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    profileNameText: {
-        fontSize: 20,
-        fontWeight: '700',
-        color: COLORS.text,
-    },
-    profileSubText: {
-        fontSize: 13,
-        color: COLORS.subtle,
-        marginTop: 3,
-    },
-    profileBalanceText: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: COLORS.primary,
-        marginTop: 6,
-    },
-    statusSwitchRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        width: '100%',
-        marginTop: 12,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: 10,
-        backgroundColor: COLORS.infoBg,
-    },
-    statusSwitchLabel: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: COLORS.text,
-    },
-    profileMenuList: {
-        marginTop: 12,
-        backgroundColor: COLORS.surface,
-        borderTopWidth: 1,
-        borderBottomWidth: 1,
-        borderColor: COLORS.border,
-    },
-    profileMenuRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 18,
-        paddingVertical: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: COLORS.border,
-    },
-    profileMenuRowLast: {
-        borderBottomWidth: 0,
-    },
-    profileMenuLeft: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    profileMenuLabel: {
-        marginLeft: 12,
-        fontSize: 15,
-        fontWeight: '600',
-        color: COLORS.text,
-    },
-    profileMenuLogoutText: {
-        marginLeft: 12,
-        fontSize: 15,
-        fontWeight: '700',
-        color: COLORS.danger,
-    },
-    popupScreenContainer: {
-        flex: 1,
-        backgroundColor: COLORS.surface,
-    },
-    popupBodyScroll: {
-        flex: 1,
-        paddingHorizontal: 18,
-        paddingTop: 8,
-    },
-    popupHeading: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: COLORS.text,
-        marginBottom: 14,
-    },
-    popupInput: {
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 15,
-        color: COLORS.text,
-        backgroundColor: COLORS.white,
-        marginBottom: 12,
-    },
-    popupMultilineInput: {
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 15,
-        color: COLORS.text,
-        backgroundColor: COLORS.white,
-        minHeight: 84,
-        textAlignVertical: 'top',
-        marginBottom: 12,
-    },
-    popupSaveButton: {
-        backgroundColor: COLORS.primary,
-        paddingVertical: 13,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 6,
-        marginBottom: 20,
-    },
-    popupSaveButtonText: {
-        color: COLORS.white,
-        fontSize: 15,
-        fontWeight: '700',
-    },
+  // =========================
+  // PROFILE SCREEN (HUB + POPUPS)
+  // =========================
+  profileScrollContent: {
+    paddingBottom: 24,
+  },
+  profileHeroSection: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 18,
+    backgroundColor: COLORS.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  avatarWrapper: {
+    position: 'relative',
+    marginBottom: 10,
+  },
+  profileAvatarImage: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    backgroundColor: COLORS.infoBg,
+  },
+  avatarChangeBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileNameText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  profileSubText: {
+    fontSize: 13,
+    color: COLORS.subtle,
+    marginTop: 3,
+  },
+  profileBalanceText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.primary,
+    marginTop: 6,
+  },
+  statusSwitchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.infoBg,
+  },
+  statusSwitchLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  profileMenuList: {
+    marginTop: 12,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: COLORS.border,
+  },
+  profileMenuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  profileMenuRowLast: {
+    borderBottomWidth: 0,
+  },
+  profileMenuLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  profileMenuLabel: {
+    marginLeft: 12,
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  profileMenuLogoutText: {
+    marginLeft: 12,
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.danger,
+  },
+  popupScreenContainer: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+  },
+  popupBodyScroll: {
+    flex: 1,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+  },
+  popupHeading: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 14,
+  },
+  popupInput: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: COLORS.text,
+    backgroundColor: COLORS.white,
+    marginBottom: 12,
+  },
+  popupMultilineInput: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: COLORS.text,
+    backgroundColor: COLORS.white,
+    minHeight: 84,
+    textAlignVertical: 'top',
+    marginBottom: 12,
+  },
+  popupSaveButton: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: 13,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 6,
+    marginBottom: 20,
+  },
+  popupSaveButtonText: {
+    color: COLORS.white,
+    fontSize: 15,
+    fontWeight: '700',
+  },
 
-    appBtnBase: {
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        borderRadius: 8,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    appBtnPrimary: {
-        backgroundColor: COLORS.primary,
-    },
-    appBtnDanger: {
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.danger,
-    },
-    appBtnOutline: {
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.primary,
-    },
-    appBtnTextBase: {
-        fontSize: 15,
-        fontWeight: '700',
-    },
-    appBtnTextPrimary: {
-        color: COLORS.white,
-    },
-    appBtnTextDanger: {
-        color: COLORS.danger,
-    },
-    appBtnTextOutline: {
-        color: COLORS.primary,
-    },
-    inputFieldGroup: {
-        marginBottom: 4,
-    },
-    popupSaveSpacer: {
-        marginTop: 6,
-        marginBottom: 20,
-    },
+  appBtnBase: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  appBtnPrimary: {
+    backgroundColor: COLORS.primary,
+  },
+  appBtnDanger: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.danger,
+  },
+  appBtnOutline: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  appBtnTextBase: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  appBtnTextPrimary: {
+    color: COLORS.white,
+  },
+  appBtnTextDanger: {
+    color: COLORS.danger,
+  },
+  appBtnTextOutline: {
+    color: COLORS.primary,
+  },
+  inputFieldGroup: {
+    marginBottom: 4,
+  },
+  popupSaveSpacer: {
+    marginTop: 6,
+    marginBottom: 20,
+  },
+
+
+  // for PublicProfileScreen
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  stickyTopSection: {
+    backgroundColor: COLORS.background,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  followBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  followBtnActive: {
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  followBtnText: {
+    color: COLORS.surface,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  followBtnTextActive: {
+    color: COLORS.primary,
+  },
+  profileBlock: {
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  avatarWrapper: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    position: 'relative',
+  },
+  avatarImage: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: COLORS.surface,
+  },
+  avatarPlaceholder: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  onlineDot: {
+    position: 'absolute',
+    right: 4,
+    top: 6,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: COLORS.onlineGreen,
+    borderWidth: 2,
+    borderColor: COLORS.background,
+  },
+  topRatingSpacer: {
+    marginTop: 8,
+  },
+  starRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  userName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginTop: 6,
+  },
+  statText: {
+    fontSize: 12,
+    fontStyle: 'italic',
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 6,
+    marginBottom: 10,
+  },
+  locationText: {
+    fontSize: 13,
+    color: COLORS.text,
+    fontWeight: '500',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: '#DCE8F0',
+  },
+  tabItem: {
+    paddingVertical: 10,
+    position: 'relative',
+  },
+  tabLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  tabLabelActive: {
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
+  tabIndicator: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 2.5,
+    backgroundColor: COLORS.primary,
+    borderRadius: 2,
+  },
+  scrollArea: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 32,
+  },
+  reviewSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    marginBottom: 14,
+  },
+  reviewSummaryLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  reviewSummaryScore: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  reviewCard: {
+    marginBottom: 12,
+  },
+  reviewHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  reviewerAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#9CA3AF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewerName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginRight: 4,
+  },
+  reviewComment: {
+    fontSize: 13,
+    color: COLORS.text,
+    marginTop: 6,
+    marginBottom: 8,
+  },
+  reviewImage: {
+    width: '100%',
+    height: 190,
+    borderRadius: 8,
+    backgroundColor: COLORS.surface,
+  },
+  reviewDate: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 6,
+  },
+  reviewDivider: {
+    height: 2,
+    backgroundColor: COLORS.primary,
+    marginTop: 12,
+    opacity: 0.75,
+  },
+  loadingBox: {
+    paddingVertical: 36,
+    alignItems: 'center',
+  },
+  emptyBox: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 20,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    fontStyle: 'italic',
+  },
 });

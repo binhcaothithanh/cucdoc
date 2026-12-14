@@ -91,7 +91,7 @@ export default function HomeScreen({ navigation }) {
 
                     <TouchableOpacity
                         style={Styles.avatarContainer}
-                        onPress={() => navigation.navigate('Profile')}
+                        onPress={() => navigation.navigate('ProfileTab', { screen: 'Profile' })}
                         activeOpacity={0.8}
                     >
                         <User color="#555" size={30} />
@@ -149,7 +149,7 @@ export default function HomeScreen({ navigation }) {
                         'profile',
                         'Hồ sơ',
                         User,
-                        () => navigation.navigate('Profile'),
+                        () => navigation.navigate('ProfileTab', { screen: 'Profile' }),
                         true,
                     )}
 

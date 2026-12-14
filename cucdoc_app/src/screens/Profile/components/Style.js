@@ -567,12 +567,12 @@ export const Styles = StyleSheet.create({
     },
     profileHeroSection: {
         alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingTop: 12,
-        paddingBottom: 18,
+        // paddingHorizontal: 20,
+        // paddingTop: 12,
+        // paddingBottom: 18,
         backgroundColor: COLORS.surface,
-        borderBottomWidth: 1,
-        borderBottomColor: COLORS.border,
+        // borderBottomWidth: 1,
+        // borderBottomColor: COLORS.border,
     },
     avatarWrapper: {
         position: 'relative',

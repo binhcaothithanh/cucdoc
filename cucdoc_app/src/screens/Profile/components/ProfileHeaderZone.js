@@ -46,26 +46,30 @@ export default function ProfileHeaderZone({
                 {current.user_id || current.id || ''}
             </Text>
 
-            {current.debt_balance != null && (
+            {current.debt_balance != null && isProvider && (
                 <Text style={Styles.profileBalanceText}>
                     {money(current.debt_balance)}
                 </Text>
             )}
 
-            <View style={Styles.statusSwitchRow}>
-                <Text style={Styles.statusSwitchLabel}>
-                    {isBanned ? 'Tài khoản bị khóa' : 'Working (can get order)'}
-                </Text>
-                <Switch
-                    value={isAvailable}
-                    disabled={isBanned}
-                    onValueChange={(checked) =>
-                        onToggleStatus(checked ? 'available' : 'busy')
-                    }
-                    trackColor={{ false: COLORS.border, true: COLORS.primary }}
-                    thumbColor={COLORS.white}
-                />
-            </View>
+            {isProvider && (
+                <View style={Styles.statusSwitchRow}>
+                    <Text style={Styles.statusSwitchLabel}>
+                        {isBanned ? 'Tài khoản bị khóa' : 'Working (can get order)'}
+                    </Text>
+                    <Switch
+                        value={isAvailable}
+                        disabled={isBanned}
+                        onValueChange={(checked) =>
+                            onToggleStatus(checked ? 'available' : 'busy')
+                        }
+                        trackColor={{ false: COLORS.border, true: COLORS.primary }}
+                        thumbColor={COLORS.white}
+                    />
+                </View>
+            )}
+
+
 
             {!!current.address && (
                 <Text style={Styles.profileSubText}>{current.address}</Text>

@@ -58,5 +58,39 @@ export const Styles = StyleSheet.create({
         marginTop: 6,
         marginBottom: 20,
     },
+
+    inputFieldGroup: {
+        marginBottom: 14,
+        width: '100%',
+    },
+    fieldLabel: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: COLORS.text,
+        marginBottom: 6,
+    },
+    popupInput: {
+        height: 44,
+        borderWidth: 1,
+        borderColor: COLORS.border,
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        fontSize: 14,
+        color: COLORS.text,
+        backgroundColor: COLORS.surface,
+    },
+    popupMultilineInput: {
+        minHeight: 88,
+        borderWidth: 1,
+        borderColor: COLORS.border,
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingTop: 10,
+        paddingBottom: 10,
+        fontSize: 14,
+        color: COLORS.text,
+        backgroundColor: COLORS.surface,
+        textAlignVertical: 'top',
+    },
 });
 

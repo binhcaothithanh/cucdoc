@@ -127,7 +127,9 @@ export const styles = StyleSheet.create({
     },
     customerPhoneText: {
         color: COLORS.secondaryText,
-        marginTop: 4,
+        marginTop: 5,
+        marginLeft: 5,
+
     },
     providerText: {
         color: COLORS.secondaryText,
@@ -150,8 +152,13 @@ export const styles = StyleSheet.create({
     card: {
         backgroundColor: COLORS.surface,
         padding: 15,
+        // paddingBottom: 0,
         borderRadius: 8,
-        marginBottom: 15,
+        // marginBottom: 25,
+        marginTop: 10,
+        marginBottom: 10,
+        borderWidth: 1,
+        borderColor: COLORS.border,
     },
     customerCard: {
         backgroundColor: COLORS.surface,
@@ -530,7 +537,7 @@ export const styles = StyleSheet.create({
     },
     metaInfoText: {
         color: COLORS.subtle,
-        fontSize: 13,
+        fontSize: 10,
         marginTop: 6,
     },
     infoStatusBox: {
@@ -582,5 +589,150 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 18,
         paddingVertical: 10,
         borderRadius: 8,
+    },
+    phoneIcon: {
+        // paddingLeft: 16,
+        // marginLeft: 5,
+        marginTop: 7,
+    },
+    callIconButton: {
+
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 18,
+    },
+
+    detailTopBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        backgroundColor: COLORS.white,
+        borderBottomWidth: 1,
+        borderBottomColor: '#E5E7EB',
+        gap: 10,
+    },
+    detailBackButton: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: '#F3F4F6',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    detailTopTitle: {
+        flex: 1,
+        fontSize: 17,
+        fontWeight: '700',
+        color: COLORS.text || '#111827',
+    },
+    statusBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 999,
+    },
+    statusBadgeText: {
+        fontSize: 12,
+        fontWeight: '700',
+    },
+    badgePending: {
+        backgroundColor: '#FEF3C7',
+    },
+    badgePendingText: {
+        color: '#B45309',
+    },
+    badgeActive: {
+        backgroundColor: '#DBEAFE',
+    },
+    badgeActiveText: {
+        color: '#1D4ED8',
+    },
+    badgePayment: {
+        backgroundColor: '#E0E7FF',
+    },
+    badgePaymentText: {
+        color: '#4338CA',
+    },
+    badgeCompleted: {
+        backgroundColor: '#DCFCE7',
+    },
+    badgeCompletedText: {
+        color: '#15803D',
+    },
+    badgeDisputed: {
+        backgroundColor: '#FEE2E2',
+    },
+    badgeDisputedText: {
+        color: '#B91C1C',
+    },
+    badgeMuted: {
+        backgroundColor: '#F3F4F6',
+    },
+    badgeMutedText: {
+        color: '#4B5563',
+    },
+    infoRow: {
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+        alignItems: 'flex-start',
+        paddingVertical: 6,
+    },
+    infoColumn: {
+        marginTop: 8,
+    },
+    infoLabel: {
+        fontSize: 13,
+        color: '#6B7280',
+        fontWeight: '500',
+        marginRight: 10,
+    },
+    infoValue: {
+        fontSize: 14,
+        color: '#111827',
+        fontWeight: '600',
+    },
+    noteBoxText: {
+        marginTop: 6,
+        fontSize: 14,
+        color: '#1F2937',
+        backgroundColor: '#F9FAFB',
+        padding: 10,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        lineHeight: 20,
+    },
+    outsideSectionTitle: {
+        fontSize: 15,
+        fontWeight: '700',
+        color: '#111827',
+        marginTop: 4,
+        marginBottom: 8,
+    },
+    userActionRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        // marginBottom: 18,
+    },
+    userCardFlex: {
+        flex: 1,
+    },
+    callSquareButton: {
+        width: 52,
+        height: 52,
+        borderRadius: 12,
+        backgroundColor: COLORS.blue || '#007AFF',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    noteDangerText: {
+        color: COLORS.danger,
+        fontSize: 14,
+        fontWeight: '500',
+        flexShrink: 1,
+        marginLeft: 12,
+        textAlign: 'right',
     },
 });

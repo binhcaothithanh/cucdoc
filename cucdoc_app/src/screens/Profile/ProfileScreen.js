@@ -250,12 +250,16 @@ export default function ProfileScreen({ navigation }) {
         confirmPassword: '',
     });
 
+    const pickedAssetRef = React.useRef(null);
+
     const { pickImage, isPicking } = useAppImagePicker({
         allowsEditing: true,
         quality: 0.85,
         selectionLimit: 1,
+        onImagePicked: (pickedAsset) => {
+            pickedAssetRef.current = pickedAsset;
+        },
     });
-
     const syncFromData = useCallback((data) => {
         if (!data) return;
         setPersonal({
@@ -293,19 +297,21 @@ export default function ProfileScreen({ navigation }) {
     };
 
     const handlePickAvatar = async () => {
+        pickedAssetRef.current = null;
         const uri = await pickImage();
         if (!uri) return;
 
+        const asset = pickedAssetRef.current;
         const formData = new FormData();
         formData.append('avatar', {
-            uri,
-            name: `avatar_${Date.now()}.jpg`,
-            type: 'image/jpeg',
+            uri: asset?.uri || uri,
+            name: asset?.fileName || `avatar_${Date.now()}.jpg`,
+            type: asset?.mimeType || 'image/jpeg',
         });
 
         const result = await dispatch(uploadAvatar(formData));
         if (uploadAvatar.fulfilled.match(result)) {
-            Alert.alert('Thành công', 'Đã cập nhật ảnh đại diện.');
+            // Alert.alert('Thành công', 'Đã cập nhật ảnh đại diện.');
         } else {
             Alert.alert('Lỗi', result.payload || 'Không thể đổi avatar.');
         }
@@ -393,7 +399,7 @@ export default function ProfileScreen({ navigation }) {
 
     const currentUser = profileInfo || authUser || {};
     const isProvider = currentUser.role === 'provider';
-
+    console.log('ProfileScreen render, currentUser:', currentUser, 'isProvider:', isProvider);
     if (isLoading && !profileInfo && !authUser) {
         return (
             <SafeAreaContainer style={Styles.centeredContainer}>

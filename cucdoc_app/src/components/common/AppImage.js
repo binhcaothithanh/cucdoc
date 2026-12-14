@@ -37,7 +37,14 @@ const getImageConfig = (type) => {
             fallback: DEFAULT_POST_IMAGE,
         };
     }
-
+    if (type === 'avatar') {
+        return {
+            baseUrl:
+                process.env.EXPO_PUBLIC_IMAGE_AVATAR_URL ||
+                `${IMAGE_HOST}/assets/images/avatars/`,
+            fallback: DEFAULT_SERVICE_IMAGE,
+        };
+    }
     return {
         baseUrl:
             process.env.EXPO_PUBLIC_IMAGE_SERVICE_URL ||
@@ -111,7 +118,7 @@ export default function AppImage({
         onDisplay: _ignoredOnDisplay,
         ...restImageProps
     } = imageProps;
-    
+
     console.log('imageUri in AppImage:', imageUri);
     return (
         <View style={[styles.container, style]}>

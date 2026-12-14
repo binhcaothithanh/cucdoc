@@ -58,17 +58,19 @@ export default function ProfileMenuZone({
                     <ChevronRight size={20} color={COLORS.subtle} />
                 </TouchableOpacity>
             )}
+            {!isProvider && (
+                <TouchableOpacity
+                    style={Styles.profileMenuRow}
+                    onPress={onOpenCustomerBookings}
+                >
+                    <View style={Styles.profileMenuLeft}>
+                        <ClipboardList size={20} color={COLORS.text} />
+                        <Text style={Styles.profileMenuLabel}>Xem đơn dịch vụ của tôi</Text>
+                    </View>
+                    <ChevronRight size={20} color={COLORS.subtle} />
+                </TouchableOpacity>
 
-            <TouchableOpacity
-                style={Styles.profileMenuRow}
-                onPress={onOpenCustomerBookings}
-            >
-                <View style={Styles.profileMenuLeft}>
-                    <ClipboardList size={20} color={COLORS.text} />
-                    <Text style={Styles.profileMenuLabel}>Xem đơn dịch vụ của tôi</Text>
-                </View>
-                <ChevronRight size={20} color={COLORS.subtle} />
-            </TouchableOpacity>
+            )}
 
             <TouchableOpacity
                 style={[Styles.profileMenuRow, Styles.profileMenuRowLast]}
